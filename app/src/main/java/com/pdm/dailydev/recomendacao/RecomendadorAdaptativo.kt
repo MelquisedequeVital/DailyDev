@@ -1,12 +1,13 @@
 package com.pdm.dailydev.recomendacao
 
+import com.pdm.dailydev.model.LIMIAR_DOMINIO
 import com.pdm.dailydev.model.Licao
 import com.pdm.dailydev.model.NivelUsuario
 import com.pdm.dailydev.model.Usuario
 import kotlin.math.abs
 
 class RecomendadorAdaptativo(
-    private val limiarDominio: Double = 0.7,
+    private val limiarDominio: Double = LIMIAR_DOMINIO,
     private val maxTentativasPorLicao: Int = 3
 ) : MotorRecomendacao {
 

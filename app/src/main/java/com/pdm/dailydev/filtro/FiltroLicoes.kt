@@ -1,5 +1,6 @@
 package com.pdm.dailydev.filtro
 
+import com.pdm.dailydev.model.LIMIAR_DOMINIO
 import com.pdm.dailydev.model.Licao
 import com.pdm.dailydev.model.Tentativa
 
@@ -34,7 +35,7 @@ fun statusDaLicao(licao: Licao, historico: List<Tentativa>): StatusLicao {
     val tentativas = historico.filter { it.licaoId == licao.id }
     return when {
         tentativas.isEmpty() -> StatusLicao.INEDITA
-        tentativas.maxOf { it.aproveitamento } >= 0.7 -> StatusLicao.DOMINADA
+        tentativas.maxOf { it.aproveitamento } >= LIMIAR_DOMINIO -> StatusLicao.DOMINADA
         else -> StatusLicao.REVISAR
     }
 }

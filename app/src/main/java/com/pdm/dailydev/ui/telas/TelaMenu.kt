@@ -23,7 +23,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.pdm.dailydev.model.NivelUsuario
+import com.pdm.dailydev.model.licoesDominadas
+import com.pdm.dailydev.model.licoesFeitas
 import com.pdm.dailydev.model.Usuario
 import com.pdm.dailydev.ui.theme.DailyDevColors
 import androidx.compose.foundation.clickable
@@ -64,17 +65,9 @@ fun TelaMenu(
         )
     }
 
-    val licoesFeitas = usuario.historico.map { it.licaoId }.distinct().size
-
-    val licoesDominadas = usuario.historico
-        .groupBy { it.licaoId }
-        .count { (_, tentativas) -> tentativas.maxOf { it.aproveitamento } >= 0.7 }
-
-    val nomeNivel = when (usuario.nivel) {
-        NivelUsuario.INICIANTE -> "Iniciante"
-        NivelUsuario.INTERMEDIARIO -> "Intermediário"
-        NivelUsuario.AVANCADO -> "Avançado"
-    }
+    val licoesFeitas = usuario.historico.licoesFeitas()
+    val licoesDominadas = usuario.historico.licoesDominadas()
+    val nomeNivel = usuario.nivel.titulo
 
     Column(
         modifier = Modifier
