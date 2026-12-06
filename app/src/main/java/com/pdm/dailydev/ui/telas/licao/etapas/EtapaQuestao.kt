@@ -1,33 +1,33 @@
 package com.pdm.dailydev.ui.telas.licao.etapas
 
+import com.pdm.dailydev.model.Licao
 import com.pdm.dailydev.ui.telas.licao.LicaoUiState
-import com.pdm.dailydev.ui.telas.licao.LicaoViewModel
 
 class EtapaQuestao(private val indice: Int) : EtapaLicao {
-    override fun toUiState(vm: LicaoViewModel): LicaoUiState {
+    override fun toUiState(licao: Licao, respostas: Map<Int, Int>): LicaoUiState {
         return LicaoUiState.QuestaoAtual(
             indice = indice,
-            questao = vm.licao.questoes[indice],
-            alternativaSelecionada = vm.obterResposta(indice),
-            totalEtapas = vm.totalEtapas,
-            isUltimaQuestao = indice == vm.licao.questoes.lastIndex
+            questao = licao.questoes[indice],
+            alternativaSelecionada = respostas[indice],
+            totalEtapas = licao.totalEtapas(),
+            isUltimaQuestao = indice == licao.questoes.lastIndex
         )
     }
 
-    override fun avancar(vm: LicaoViewModel, onConcluir: (List<Int>) -> Unit) {
+    override fun avancar(licao: Licao): Transicao {
         val proximoIndice = indice + 1
-        if (proximoIndice < vm.licao.questoes.size) {
-            vm.mudarEtapa(EtapaQuestao(proximoIndice))
+        return if (proximoIndice < licao.questoes.size) {
+            Transicao.Ir(EtapaQuestao(proximoIndice))
         } else {
-            vm.mudarEtapa(EtapaResultado())
+            Transicao.Ir(EtapaResultado())
         }
     }
 
-    override fun voltar(vm: LicaoViewModel, onSair: () -> Unit) {
-        if (indice == 0) {
-            vm.mudarEtapa(EtapaExplicacao())
+    override fun voltar(): Transicao {
+        return if (indice == 0) {
+            Transicao.Ir(EtapaExplicacao())
         } else {
-            vm.mudarEtapa(EtapaQuestao(indice - 1))
+            Transicao.Ir(EtapaQuestao(indice - 1))
         }
     }
 }

@@ -4,42 +4,54 @@ import androidx.lifecycle.ViewModel
 import com.pdm.dailydev.model.Licao
 import com.pdm.dailydev.ui.telas.licao.etapas.EtapaExplicacao
 import com.pdm.dailydev.ui.telas.licao.etapas.EtapaLicao
-
+import com.pdm.dailydev.ui.telas.licao.etapas.Transicao
+import com.pdm.dailydev.ui.telas.licao.etapas.respostasOrdenadas
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-class LicaoViewModel(val licao: Licao) : ViewModel() {
-
-    val totalEtapas: Int = licao.questoes.size + 2
+/**
+ * Guarda a etapa atual e as respostas da lição.
+ * As etapas dizem o que vem a seguir (Transicao); este ViewModel aplica.
+ */
+class LicaoViewModel(private val licao: Licao) : ViewModel() {
 
     private var etapaAtual: EtapaLicao = EtapaExplicacao()
-    private val respostasMap = mutableMapOf<Int, Int>()
+    private val respostas = mutableMapOf<Int, Int>()
 
-    private val _uiState = MutableStateFlow(etapaAtual.toUiState(this))
+    private val _uiState = MutableStateFlow(etapaAtual.toUiState(licao, respostas))
     val uiState: StateFlow<LicaoUiState> = _uiState.asStateFlow()
-
-    fun mudarEtapa(novaEtapa: EtapaLicao) {
-        etapaAtual = novaEtapa
-        _uiState.value = etapaAtual.toUiState(this)
-    }
 
     fun selecionarAlternativa(indiceAlternativa: Int) {
         val atual = _uiState.value as? LicaoUiState.QuestaoAtual ?: return
-        respostasMap[atual.indice] = indiceAlternativa
-        _uiState.value = etapaAtual.toUiState(this)
+        respostas[atual.indice] = indiceAlternativa
+        atualizarUiState()
     }
 
     fun avancar(onConcluirLicao: (List<Int>) -> Unit) {
-        etapaAtual.avancar(this, onConcluirLicao)
+        aplicar(etapaAtual.avancar(licao), onConcluir = onConcluirLicao, onSair = {})
     }
 
     fun voltar(onSairDaLicao: () -> Unit) {
-        etapaAtual.voltar(this, onSairDaLicao)
+        aplicar(etapaAtual.voltar(), onConcluir = {}, onSair = onSairDaLicao)
     }
 
-    fun obterResposta(indiceQuestao: Int): Int? = respostasMap[indiceQuestao]
+    private fun aplicar(
+        transicao: Transicao,
+        onConcluir: (List<Int>) -> Unit,
+        onSair: () -> Unit
+    ) {
+        when (transicao) {
+            is Transicao.Ir -> {
+                etapaAtual = transicao.etapa
+                atualizarUiState()
+            }
+            Transicao.Concluir -> onConcluir(licao.respostasOrdenadas(respostas))
+            Transicao.Sair -> onSair()
+        }
+    }
 
-    fun obterRespostasOrdenadas(): List<Int> =
-        licao.questoes.indices.map { respostasMap[it] ?: -1 }
+    private fun atualizarUiState() {
+        _uiState.value = etapaAtual.toUiState(licao, respostas)
+    }
 }

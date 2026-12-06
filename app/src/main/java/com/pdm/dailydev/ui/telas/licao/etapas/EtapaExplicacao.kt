@@ -1,21 +1,17 @@
 package com.pdm.dailydev.ui.telas.licao.etapas
 
+import com.pdm.dailydev.model.Licao
 import com.pdm.dailydev.ui.telas.licao.LicaoUiState
-import com.pdm.dailydev.ui.telas.licao.LicaoViewModel
 
 class EtapaExplicacao : EtapaLicao {
-    override fun toUiState(vm: LicaoViewModel): LicaoUiState {
+    override fun toUiState(licao: Licao, respostas: Map<Int, Int>): LicaoUiState {
         return LicaoUiState.Explicacao(
-            texto = vm.licao.textoExplicacao,
-            totalEtapas = vm.totalEtapas
+            texto = licao.textoExplicacao,
+            totalEtapas = licao.totalEtapas()
         )
     }
 
-    override fun avancar(vm: LicaoViewModel, onConcluir: (List<Int>) -> Unit) {
-        vm.mudarEtapa(EtapaQuestao(indice = 0))
-    }
+    override fun avancar(licao: Licao): Transicao = Transicao.Ir(EtapaQuestao(indice = 0))
 
-    override fun voltar(vm: LicaoViewModel, onSair: () -> Unit) {
-        onSair()
-    }
+    override fun voltar(): Transicao = Transicao.Sair
 }
