@@ -8,7 +8,7 @@ import com.pdm.dailydev.model.Questao
 import java.util.UUID
 
 class LicaoRepositoryFirestore(
-    private val db: FirebaseFirestore = FirebaseFirestore.getInstance()
+    private val db: FirebaseFirestore
 ) : LicaoRepository {
 
     private val assuntosCollection = db.collection("assuntos")

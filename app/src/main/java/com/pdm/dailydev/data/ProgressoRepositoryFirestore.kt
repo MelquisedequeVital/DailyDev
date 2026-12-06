@@ -18,8 +18,8 @@ import java.util.UUID
  * deixam cada aluno ler e gravar a própria pasta.
  */
 class ProgressoRepositoryFirestore(
-    private val db: FirebaseFirestore = FirebaseFirestore.getInstance(),
-    private val auth: FirebaseAuth = FirebaseAuth.getInstance()
+    private val db: FirebaseFirestore,
+    private val auth: FirebaseAuth
 ) : ProgressoRepository {
 
     override suspend fun carregarHistorico(usuarioId: UUID): List<Tentativa> {
