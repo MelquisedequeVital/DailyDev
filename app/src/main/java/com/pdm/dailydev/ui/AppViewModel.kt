@@ -3,20 +3,17 @@ package com.pdm.dailydev.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.pdm.dailydev.data.LicaoRepository
-import com.pdm.dailydev.data.LicaoRepositoryFirestore
 import com.pdm.dailydev.model.Licao
 import com.pdm.dailydev.model.Usuario
 import com.pdm.dailydev.recomendacao.MotorRecomendacao
-import com.pdm.dailydev.recomendacao.RecomendadorAdaptativo
-import com.pdm.dailydev.recomendacao.RecomendadorSimples
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 class AppViewModel(
-    private val repository: LicaoRepository = LicaoRepositoryFirestore(),
-    private val motor: MotorRecomendacao = RecomendadorAdaptativo()
+    private val repository: LicaoRepository,
+    private val motor: MotorRecomendacao
 ) : ViewModel() {
 
     val usuario = Usuario(

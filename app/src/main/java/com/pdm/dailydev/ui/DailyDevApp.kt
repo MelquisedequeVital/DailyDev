@@ -3,13 +3,13 @@ package com.pdm.dailydev.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.pdm.dailydev.ui.telas.TelaPrincipal
 import com.pdm.dailydev.ui.telas.LicaoScreen
+import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun DailyDevApp(
-    appViewModel: AppViewModel = viewModel()
+    appViewModel: AppViewModel = koinViewModel()
 ) {
     val screenState by appViewModel.screenState.collectAsState()
     val proximaLicao by appViewModel.proximaLicao.collectAsState()

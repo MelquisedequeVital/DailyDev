@@ -61,4 +61,7 @@ dependencies {
     implementation(libs.retrofit.gson)
     // OkHttp
     implementation(libs.okhttp.logging)
+    // Koin
+    implementation(libs.koin.android)
+    implementation(libs.koin.androidx.compose)
 }

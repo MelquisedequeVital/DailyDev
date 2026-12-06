@@ -1,0 +1,16 @@
+package com.pdm.dailydev
+
+import android.app.Application
+import com.pdm.dailydev.di.appModule
+import org.koin.android.ext.koin.androidContext
+import org.koin.core.context.startKoin
+
+class DailyDevApplication : Application() {
+    override fun onCreate() {
+        super.onCreate()
+        startKoin {
+            androidContext(this@DailyDevApplication)
+            modules(appModule)
+        }
+    }
+}

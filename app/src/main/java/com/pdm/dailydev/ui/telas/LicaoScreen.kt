@@ -13,7 +13,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.pdm.dailydev.model.Licao
 import com.pdm.dailydev.ui.components.AlternativaCard
 import com.pdm.dailydev.ui.components.ExplicacaoCard
@@ -22,6 +21,8 @@ import com.pdm.dailydev.ui.telas.licao.LicaoUiState
 import com.pdm.dailydev.ui.telas.licao.LicaoViewModel
 import com.pdm.dailydev.ui.telas.licao.ResultadoCard
 import com.pdm.dailydev.ui.theme.DailyDevColors
+import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
 
 @Composable
 fun LicaoScreen(
@@ -29,7 +30,7 @@ fun LicaoScreen(
     sessaoId: java.util.UUID = java.util.UUID.randomUUID(),
     onVoltarClick: () -> Unit = {},
     onConcluirLicao: (respostas: List<Int>, irParaProxima: Boolean) -> Unit = { _, _ -> },
-    viewModel: LicaoViewModel = viewModel(key = sessaoId.toString()) { LicaoViewModel(licao) }
+    viewModel: LicaoViewModel = koinViewModel(key = sessaoId.toString()) { parametersOf(licao) }
 ) {
     val uiState by viewModel.uiState.collectAsState()
 
