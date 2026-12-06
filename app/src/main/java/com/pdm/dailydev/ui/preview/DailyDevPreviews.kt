@@ -58,11 +58,10 @@ private object DadosPreview {
 
     fun usuarioNovo() = Usuario(nome = "Dev", email = "preview@dailydev.com", senhaHash = "")
 
-    fun usuarioComHistorico() = usuarioNovo().apply {
-        nivel = NivelUsuario.INTERMEDIARIO
-        registrarTentativa(licaoVal, listOf(1, 1))
-        registrarTentativa(licaoGit, listOf(0))
-    }
+    fun usuarioComHistorico() = usuarioNovo()
+        .copy(nivel = NivelUsuario.INTERMEDIARIO)
+        .registrarTentativa(licaoVal, listOf(1, 1))
+        .registrarTentativa(licaoGit, listOf(0))
 }
 
 @Preview(name = "Principal - vazio", showBackground = true, showSystemUi = true)

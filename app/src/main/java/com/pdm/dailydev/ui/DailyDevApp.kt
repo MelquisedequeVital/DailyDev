@@ -57,6 +57,7 @@ fun DailyDevApp(
     val carregando by appViewModel.carregando.collectAsState()
     val erro by appViewModel.erro.collectAsState()
     val filtro by appViewModel.filtro.collectAsState()
+    val usuario by appViewModel.usuario.collectAsState()
 
     // Rota no topo da pilha: marca a aba selecionada e esconde a barra durante a lição
     val rotaAtual = navController.currentBackStackEntryAsState().value?.destination?.route
@@ -95,7 +96,7 @@ fun DailyDevApp(
         ) {
             composable(Rotas.PRINCIPAL) {
                 TelaPrincipal(
-                    usuario = appViewModel.usuario,
+                    usuario = usuario,
                     catalogoLicoes = catalogoLicoes,
                     proximaLicao = proximaLicao,
                     onIniciarClick = {
@@ -147,7 +148,7 @@ fun DailyDevApp(
             composable(Rotas.LICOES) {
                 TelaLicoes(
                     catalogoLicoes = catalogoLicoes,
-                    historico = appViewModel.usuario.historico,
+                    historico = usuario.historico,
                     filtro = filtro,
                     onFiltroChange = { appViewModel.atualizarFiltro(it) },
                     onLicaoClick = { licao -> navController.navigate(Rotas.licao(licao.id)) }
@@ -156,7 +157,7 @@ fun DailyDevApp(
 
             composable(Rotas.MENU) {
                 TelaMenu(
-                    usuario = appViewModel.usuario,
+                    usuario = usuario,
                     onGithubClick = {
                         navController.navigate(Rotas.GITHUB)
                     },

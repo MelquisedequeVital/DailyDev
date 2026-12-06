@@ -17,6 +17,7 @@ import com.pdm.dailydev.recomendacao.MotorRecomendacao
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 class AppViewModel(
@@ -26,6 +27,9 @@ class AppViewModel(
 ) : ViewModel() {
 
     companion object {
+        /** Nome mostrado enquanto o aluno não escolhe um apelido. */
+        private const val NOME_PADRAO = "Dev"
+
         /** Monta o AppViewModel com as dependências do AppContainer. */
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
@@ -39,11 +43,15 @@ class AppViewModel(
         }
     }
 
-    val usuario = Usuario(
-        nome = "Dev",
-        email = "aluno@dailydev.com",
-        senhaHash = "123"
+    // Aluno atual: imutável; cada mudança publica uma cópia nova e as telas se redesenham
+    private val _usuario = MutableStateFlow(
+        Usuario(
+            nome = NOME_PADRAO,
+            email = "aluno@dailydev.com",
+            senhaHash = "123"
+        )
     )
+    val usuario: StateFlow<Usuario> = _usuario.asStateFlow()
 
     private val _catalogoLicoes = MutableStateFlow<List<Licao>>(emptyList())
     val catalogoLicoes: StateFlow<List<Licao>> = _catalogoLicoes.asStateFlow()
@@ -74,12 +82,14 @@ class AppViewModel(
             try {
                 val licoes = repository.obterTodasLicoes()
                 // Histórico antes de recomendar: a recomendação depende do que o aluno já fez
-                val historico = progressoRepository.carregarHistorico(usuario.id)
-                usuario.carregarHistorico(historico)
+                val historico = progressoRepository.carregarHistorico(_usuario.value.id)
+                _usuario.update { it.copy(historico = historico) }
                 // Se o aluno nunca escolheu um apelido, continua "Dev"
-                progressoRepository.carregarApelido()?.let { usuario.nome = it }
+                progressoRepository.carregarApelido()?.let { apelido ->
+                    _usuario.update { it.copy(nome = apelido) }
+                }
                 _catalogoLicoes.value = licoes
-                _proximaLicao.value = motor.recomendarProxima(usuario, licoes)
+                _proximaLicao.value = motor.recomendarProxima(_usuario.value, licoes)
                 if (licoes.isEmpty()) {
                     _erro.value = "Não foi possível carregar as lições. Verifique sua conexão."
                 }
@@ -98,7 +108,8 @@ class AppViewModel(
         licaoConcluida: Licao,
         respostasEscolhidas: List<Int>
     ): Licao? {
-        val tentativa = usuario.registrarTentativa(licaoConcluida, respostasEscolhidas)
+        val tentativa = _usuario.value.criarTentativa(licaoConcluida, respostasEscolhidas)
+        _usuario.update { it.comTentativa(tentativa) }
 
         // Salva no banco em segundo plano; a tela não precisa esperar
         viewModelScope.launch {
@@ -109,7 +120,7 @@ class AppViewModel(
             }
         }
 
-        val recomendada = motor.recomendarProxima(usuario, _catalogoLicoes.value)
+        val recomendada = motor.recomendarProxima(_usuario.value, _catalogoLicoes.value)
         _proximaLicao.value = recomendada
         return recomendada
     }
@@ -119,7 +130,7 @@ class AppViewModel(
         val apelido = novo.trim().take(20)
         if (apelido.isEmpty()) return
 
-        usuario.nome = apelido
+        _usuario.update { it.copy(nome = apelido) }
 
         viewModelScope.launch {
             try {
@@ -138,9 +149,8 @@ class AppViewModel(
         viewModelScope.launch {
             try {
                 progressoRepository.excluirConta()
-                usuario.carregarHistorico(emptyList())
-                usuario.nome = "Dev"
-                _proximaLicao.value = motor.recomendarProxima(usuario, _catalogoLicoes.value)
+                _usuario.update { it.copy(historico = emptyList(), nome = NOME_PADRAO) }
+                _proximaLicao.value = motor.recomendarProxima(_usuario.value, _catalogoLicoes.value)
                 aoTerminar(true)
             } catch (e: Exception) {
                 Log.w("AppViewModel", "Não foi possível excluir a conta", e)

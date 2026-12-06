@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pdm.dailydev.model.Licao
 import com.pdm.dailydev.model.NivelUsuario
+import com.pdm.dailydev.model.licoesDominadas
 import com.pdm.dailydev.model.Usuario
 import com.pdm.dailydev.ui.components.DailyDevTopBar
 import com.pdm.dailydev.ui.components.HistoricoLicaoCard
@@ -44,9 +45,7 @@ fun TelaPrincipal(
     val licoesPorId = remember(catalogoLicoes) { catalogoLicoes.associateBy { it.id } }
     val historicoRecente = usuario.historico.asReversed()
 
-    val licoesDominadas = usuario.historico
-        .groupBy { it.licaoId }
-        .count { (_, tentativas) -> tentativas.maxOf { it.aproveitamento } >= 0.7 }
+    val licoesDominadas = usuario.historico.licoesDominadas()
 
     Scaffold(
         containerColor = DailyDevColors.Background,
@@ -140,17 +139,17 @@ fun TelaPrincipal(
                         verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
                         NivelItemRow(
-                            nome = "Iniciante",
+                            nome = NivelUsuario.INICIANTE.titulo,
                             desbloqueado = true,
                             atual = usuario.nivel == NivelUsuario.INICIANTE
                         )
                         NivelItemRow(
-                            nome = "Intermediário",
+                            nome = NivelUsuario.INTERMEDIARIO.titulo,
                             desbloqueado = usuario.nivel.valor >= NivelUsuario.INTERMEDIARIO.valor,
                             atual = usuario.nivel == NivelUsuario.INTERMEDIARIO
                         )
                         NivelItemRow(
-                            nome = "Avançado",
+                            nome = NivelUsuario.AVANCADO.titulo,
                             desbloqueado = usuario.nivel.valor >= NivelUsuario.AVANCADO.valor,
                             atual = usuario.nivel == NivelUsuario.AVANCADO
                         )
