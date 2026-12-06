@@ -11,9 +11,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
-import com.pdm.dailydev.data.repository.GithubRepository
+import com.pdm.dailydev.DailyDevApplication
 import com.pdm.dailydev.model.GithubRepo
 import com.pdm.dailydev.ui.theme.DailyDevColors
 import kotlinx.coroutines.CancellationException
@@ -41,8 +42,10 @@ fun GithubRepositoriesSection(
         mutableIntStateOf(0)
     }
 
+    // Provisório: vem do AppContainer até a tela ganhar um GithubViewModel
+    val context = LocalContext.current
     val repository = remember {
-        GithubRepository()
+        (context.applicationContext as DailyDevApplication).container.githubRepository
     }
 
     val uriHandler = LocalUriHandler.current

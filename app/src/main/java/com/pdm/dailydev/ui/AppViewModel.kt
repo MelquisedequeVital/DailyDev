@@ -2,26 +2,42 @@ package com.pdm.dailydev.ui
 
 import android.util.Log
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.pdm.dailydev.DailyDevApplication
 import com.pdm.dailydev.data.LicaoRepository
-import com.pdm.dailydev.data.LicaoRepositoryFirestore
 import com.pdm.dailydev.data.ProgressoRepository
-import com.pdm.dailydev.data.ProgressoRepositoryFirestore
 import com.pdm.dailydev.filtro.FiltroLicoes
 import com.pdm.dailydev.model.Licao
 import com.pdm.dailydev.model.Usuario
 import com.pdm.dailydev.recomendacao.MotorRecomendacao
-import com.pdm.dailydev.recomendacao.RecomendadorAdaptativo
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 class AppViewModel(
-    private val repository: LicaoRepository = LicaoRepositoryFirestore(),
-    private val progressoRepository: ProgressoRepository = ProgressoRepositoryFirestore(),
-    private val motor: MotorRecomendacao = RecomendadorAdaptativo()
+    private val repository: LicaoRepository,
+    private val progressoRepository: ProgressoRepository,
+    private val motor: MotorRecomendacao
 ) : ViewModel() {
+
+    companion object {
+        /** Monta o AppViewModel com as dependências do AppContainer. */
+        val Factory: ViewModelProvider.Factory = viewModelFactory {
+            initializer {
+                val container = (this[APPLICATION_KEY] as DailyDevApplication).container
+                AppViewModel(
+                    repository = container.licaoRepository,
+                    progressoRepository = container.progressoRepository,
+                    motor = container.motorRecomendacao
+                )
+            }
+        }
+    }
 
     val usuario = Usuario(
         nome = "Dev",

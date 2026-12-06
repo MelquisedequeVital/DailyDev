@@ -47,7 +47,7 @@ private val abas = listOf(
 
 @Composable
 fun DailyDevApp(
-    appViewModel: AppViewModel = viewModel()
+    appViewModel: AppViewModel = viewModel(factory = AppViewModel.Factory)
 ) {
     val navController = rememberNavController()
     val context = LocalContext.current // usado para mostrar os avisos (Toast)

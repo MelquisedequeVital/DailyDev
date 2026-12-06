@@ -1,15 +1,13 @@
 package com.pdm.dailydev.data.repository
 
 import com.pdm.dailydev.data.remote.GithubApi
-import com.pdm.dailydev.data.remote.RetrofitInstance
 import com.pdm.dailydev.data.remote.dto.toModel
 import com.pdm.dailydev.model.GithubRepo
 import retrofit2.HttpException
 import java.io.IOException
 
-
-class GithubRepository (
-    private val api: GithubApi = RetrofitInstance.api
+class GithubRepository(
+    private val api: GithubApi
 ) {
     suspend fun searchRepositories(
         query: String
