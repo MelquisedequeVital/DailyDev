@@ -12,10 +12,11 @@ import com.pdm.dailydev.model.NivelUsuario
 import com.pdm.dailydev.model.Questao
 import com.pdm.dailydev.model.Usuario
 import com.pdm.dailydev.ui.telas.LicaoScreen
-import com.pdm.dailydev.ui.telas.TelaLicoes
+import com.pdm.dailydev.ui.telas.TelaLicoesConteudo
 import com.pdm.dailydev.ui.telas.TelaMenu
 import com.pdm.dailydev.ui.telas.TelaPrincipalConteudo
 import com.pdm.dailydev.ui.telas.licao.LicaoViewModel
+import com.pdm.dailydev.ui.telas.licoes.LicoesUiState
 import com.pdm.dailydev.ui.telas.principal.PrincipalUiState
 
 private object DadosPreview {
@@ -94,10 +95,12 @@ private fun TelaPrincipalHistoricoPreview() {
 @Preview(name = "Lições por assunto", showBackground = true, showSystemUi = true)
 @Composable
 private fun TelaLicoesPreview() {
-    TelaLicoes(
-        catalogoLicoes = DadosPreview.catalogo,
-        historico = emptyList(),
-        filtro = FiltroLicoes(),
+    TelaLicoesConteudo(
+        uiState = LicoesUiState(
+            catalogoLicoes = DadosPreview.catalogo,
+            historico = emptyList(),
+            filtro = FiltroLicoes()
+        ),
         onFiltroChange = {},
         onLicaoClick = {}
     )
@@ -107,10 +110,12 @@ private fun TelaLicoesPreview() {
 @Composable
 private fun TelaLicoesFiltradaPreview() {
     val usuario = DadosPreview.usuarioComHistorico()
-    TelaLicoes(
-        catalogoLicoes = DadosPreview.catalogo,
-        historico = usuario.historico,
-        filtro = FiltroLicoes(faixa = FaixaDificuldade.FACIL, status = StatusLicao.DOMINADA),
+    TelaLicoesConteudo(
+        uiState = LicoesUiState(
+            catalogoLicoes = DadosPreview.catalogo,
+            historico = usuario.historico,
+            filtro = FiltroLicoes(faixa = FaixaDificuldade.FACIL, status = StatusLicao.DOMINADA)
+        ),
         onFiltroChange = {},
         onLicaoClick = {}
     )
