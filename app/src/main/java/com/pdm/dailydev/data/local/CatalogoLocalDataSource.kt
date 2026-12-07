@@ -19,7 +19,6 @@ class CatalogoLocalDataSource(
     private val questaoDao: QuestaoDao
 ) {
 
-    // Salva ou atualiza assuntos no banco local.
     suspend fun salvarAssuntos(assuntos: List<Assunto>) {
         database.withTransaction {
             assuntoDao.salvarTodos(
@@ -28,8 +27,24 @@ class CatalogoLocalDataSource(
         }
     }
 
+    // Substitui os assuntos armazenados pelos recebidos do Firestore.
+    suspend fun substituirAssuntos(assuntos: List<Assunto>) {
+        database.withTransaction {
+            val ids = assuntos.map { it.id.toString() }
+
+            if (ids.isEmpty()) {
+                assuntoDao.excluirTodos()
+            } else {
+                assuntoDao.excluirExceto(ids)
+            }
+
+            assuntoDao.salvarTodos(
+                assuntos.map { it.toEntity() }
+            )
+        }
+    }
+
     // Salva lições e seus respectivos assuntos e questões.
-    // Utilizado quando recebemos apenas parte do catálogo.
     suspend fun salvarLicoes(licoes: List<Licao>) {
         database.withTransaction {
             val assuntos = licoes
@@ -47,6 +62,7 @@ class CatalogoLocalDataSource(
             licoes.forEach { licao ->
                 val licaoId = licao.id.toString()
 
+                // Evita duplicação das questões.
                 questaoDao.excluirPorLicao(licaoId)
 
                 questaoDao.salvarTodas(
@@ -61,15 +77,14 @@ class CatalogoLocalDataSource(
         }
     }
 
-    // Substitui todas as lições armazenadas pelo catálogo recebido.
-    // Utilizado quando buscamos todas as lições no Firestore.
-    suspend fun substituirTodasLicoes(licoes: List<Licao>) {
+    // Substitui as lições de um assunto específico.
+    suspend fun substituirLicoesPorAssunto(
+        assuntoId: UUID,
+        licoes: List<Licao>
+    ) {
         database.withTransaction {
-            // Remove as lições antigas.
-            // As questões são removidas pela chave estrangeira CASCADE.
-            licaoDao.excluirTodas()
+            licaoDao.excluirPorAssunto(assuntoId.toString())
 
-            // Salva os assuntos relacionados às novas lições.
             val assuntos = licoes
                 .map { it.assunto }
                 .distinctBy { it.id }
@@ -78,12 +93,10 @@ class CatalogoLocalDataSource(
                 assuntos.map { it.toEntity() }
             )
 
-            // Salva as novas lições.
             licaoDao.salvarTodas(
                 licoes.map { it.toEntity() }
             )
 
-            // Salva as questões de cada lição.
             licoes.forEach { licao ->
                 questaoDao.salvarTodas(
                     licao.questoes.mapIndexed { index, questao ->
@@ -97,80 +110,110 @@ class CatalogoLocalDataSource(
         }
     }
 
-    // Recupera todos os assuntos.
-    suspend fun obterTodosAssuntos() =
-        assuntoDao.listarTodos()
+    // Remove uma lição específica do cache.
+    suspend fun excluirLicaoPorId(id: UUID) {
+        licaoDao.excluirPorId(id.toString())
+    }
+
+    // Substitui todas as lições armazenadas.
+    suspend fun substituirTodasLicoes(licoes: List<Licao>) {
+        database.withTransaction {
+            licaoDao.excluirTodas()
+
+            val assuntos = licoes
+                .map { it.assunto }
+                .distinctBy { it.id }
+
+            assuntoDao.salvarTodos(
+                assuntos.map { it.toEntity() }
+            )
+
+            licaoDao.salvarTodas(
+                licoes.map { it.toEntity() }
+            )
+
+            licoes.forEach { licao ->
+                questaoDao.salvarTodas(
+                    licao.questoes.mapIndexed { index, questao ->
+                        questao.toEntity(
+                            licaoId = licao.id.toString(),
+                            ordem = index
+                        )
+                    }
+                )
+            }
+        }
+    }
+
+    suspend fun obterTodosAssuntos(): List<Assunto> {
+        return assuntoDao.listarTodos()
             .first()
             .map { it.toModel() }
+    }
 
-    // Recupera todas as lições, reconstruindo assuntos e questões.
     suspend fun obterTodasLicoes(): List<Licao> {
         val assuntos = assuntoDao.listarTodos()
             .first()
             .associateBy { it.id }
 
-        val licoes = licaoDao.listarTodas().first()
+        return licaoDao.listarTodas()
+            .first()
+            .mapNotNull { licaoEntity ->
+                val assunto = assuntos[licaoEntity.assuntoId]
+                    ?: return@mapNotNull null
 
-        return licoes.mapNotNull { licao ->
-            val assunto = assuntos[licao.assuntoId]
-                ?: return@mapNotNull null
+                val questoes = questaoDao
+                    .listarPorLicao(licaoEntity.id)
+                    .first()
+                    .map { it.toModel() }
 
-            val questoes = questaoDao
-                .listarPorLicao(licao.id)
-                .first()
-                .map { it.toModel() }
+                if (questoes.isEmpty()) {
+                    return@mapNotNull null
+                }
 
-            if (questoes.isEmpty()) {
-                return@mapNotNull null
+                licaoEntity.toModel(
+                    assunto = assunto.toModel(),
+                    questoes = questoes
+                )
             }
-
-            licao.toModel(
-                assunto = assunto.toModel(),
-                questoes = questoes
-            )
-        }
     }
 
-    // Recupera as lições de um assunto específico.
-    suspend fun obterLicoesPorAssunto(assuntoId: UUID): List<Licao> {
-        val licoes = licaoDao
+    suspend fun obterLicoesPorAssunto(
+        assuntoId: UUID
+    ): List<Licao> {
+        val assunto = assuntoDao
+            .buscarPorId(assuntoId.toString())
+            ?: return emptyList()
+
+        return licaoDao
             .listarPorAssunto(assuntoId.toString())
             .first()
+            .mapNotNull { licaoEntity ->
+                val questoes = questaoDao
+                    .listarPorLicao(licaoEntity.id)
+                    .first()
+                    .map { it.toModel() }
 
-        val assuntos = assuntoDao.listarTodos()
-            .first()
-            .associateBy { it.id }
+                if (questoes.isEmpty()) {
+                    return@mapNotNull null
+                }
 
-        return licoes.mapNotNull { licao ->
-            val assunto = assuntos[licao.assuntoId]
-                ?: return@mapNotNull null
-
-            val questoes = questaoDao
-                .listarPorLicao(licao.id)
-                .first()
-                .map { it.toModel() }
-
-            if (questoes.isEmpty()) {
-                return@mapNotNull null
+                licaoEntity.toModel(
+                    assunto = assunto.toModel(),
+                    questoes = questoes
+                )
             }
-
-            licao.toModel(
-                assunto = assunto.toModel(),
-                questoes = questoes
-            )
-        }
     }
 
-    // Recupera uma lição específica pelo ID.
     suspend fun obterLicaoPorId(id: UUID): Licao? {
-        val licao = licaoDao.buscarPorId(id.toString())
+        val licaoEntity = licaoDao.buscarPorId(id.toString())
             ?: return null
 
-        val assunto = assuntoDao.buscarPorId(licao.assuntoId)
+        val assunto = assuntoDao.buscarPorId(licaoEntity.assuntoId)
             ?: return null
 
         val questoes = questaoDao
-            .listarPorLicao(licao.id)
+            .listarPorLicao(licaoEntity.id)
             .first()
             .map { it.toModel() }
 
@@ -178,7 +221,7 @@ class CatalogoLocalDataSource(
             return null
         }
 
-        return licao.toModel(
+        return licaoEntity.toModel(
             assunto = assunto.toModel(),
             questoes = questoes
         )

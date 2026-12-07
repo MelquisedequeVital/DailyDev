@@ -1,3 +1,4 @@
+
 package com.pdm.dailydev.data.local.dao
 
 import androidx.room.Dao
@@ -20,6 +21,9 @@ interface AssuntoDao {
 
     @Query("SELECT * FROM assuntos WHERE id = :id")
     suspend fun buscarPorId(id: String): AssuntoEntity?
+
+    @Query("DELETE FROM assuntos WHERE id NOT IN (:ids)")
+    suspend fun excluirExceto(ids: List<String>)
 
     @Query("DELETE FROM assuntos")
     suspend fun excluirTodos()

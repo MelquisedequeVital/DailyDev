@@ -1,3 +1,4 @@
+
 package com.pdm.dailydev.data.local.dao
 
 import androidx.room.Dao
@@ -23,6 +24,12 @@ interface LicaoDao {
 
     @Query("SELECT * FROM licoes WHERE assuntoId = :assuntoId")
     fun listarPorAssunto(assuntoId: String): Flow<List<LicaoEntity>>
+
+    @Query("DELETE FROM licoes WHERE assuntoId = :assuntoId")
+    suspend fun excluirPorAssunto(assuntoId: String)
+
+    @Query("DELETE FROM licoes WHERE id = :id")
+    suspend fun excluirPorId(id: String)
 
     @Query("DELETE FROM licoes")
     suspend fun excluirTodas()
