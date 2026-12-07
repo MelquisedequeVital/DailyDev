@@ -16,13 +16,19 @@ import com.pdm.dailydev.model.Usuario
 import com.pdm.dailydev.recomendacao.MotorRecomendacao
 import com.pdm.dailydev.ui.telas.licoes.LicoesUiState
 import com.pdm.dailydev.ui.telas.licoes.montarLicoesUiState
+import com.pdm.dailydev.ui.telas.menu.MenuEvento
+import com.pdm.dailydev.ui.telas.menu.MenuUiState
+import com.pdm.dailydev.ui.telas.menu.montarMenuUiState
 import com.pdm.dailydev.ui.telas.principal.PrincipalUiState
 import com.pdm.dailydev.ui.telas.principal.montarPrincipalUiState
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -102,6 +108,22 @@ class AppViewModel(
         initialValue = montarLicoesUiState(_catalogoLicoes.value, _usuario.value.historico, _filtro.value)
     )
 
+    // true enquanto a conta está sendo apagada (o botão fica desativado para não excluir duas vezes)
+    private val _excluindo = MutableStateFlow(false)
+
+    // Estado pronto da tela Menu
+    val menuUiState: StateFlow<MenuUiState> = combine(_usuario, _excluindo) { usuario, excluindo ->
+        montarMenuUiState(usuario, excluindo)
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = montarMenuUiState(_usuario.value, _excluindo.value)
+    )
+
+    // Avisos de uma vez só para o Menu (Toast, navegar). Channel: cada aviso é entregue uma única vez
+    private val _menuEventos = Channel<MenuEvento>(Channel.BUFFERED)
+    val menuEventos: Flow<MenuEvento> = _menuEventos.receiveAsFlow()
+
     init {
         carregarLicoes()
     }
@@ -174,18 +196,22 @@ class AppViewModel(
 
     /**
      * Apaga a conta no banco e zera o aluno na tela.
-     * aoTerminar(true) = deu certo; aoTerminar(false) = falhou (ex.: erro do banco).
+     * O resultado chega em [menuEventos]: ContaExcluida ou FalhaAoExcluirConta.
      */
-    fun excluirConta(aoTerminar: (sucesso: Boolean) -> Unit) {
+    fun excluirConta() {
+        if (_excluindo.value) return
         viewModelScope.launch {
+            _excluindo.value = true
             try {
                 progressoRepository.excluirConta()
                 _usuario.update { it.copy(historico = emptyList(), nome = NOME_PADRAO) }
                 _proximaLicao.value = motor.recomendarProxima(_usuario.value, _catalogoLicoes.value)
-                aoTerminar(true)
+                _menuEventos.send(MenuEvento.ContaExcluida)
             } catch (e: Exception) {
                 Log.w("AppViewModel", "Não foi possível excluir a conta", e)
-                aoTerminar(false)
+                _menuEventos.send(MenuEvento.FalhaAoExcluirConta)
+            } finally {
+                _excluindo.value = false
             }
         }
     }

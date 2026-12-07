@@ -23,9 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.pdm.dailydev.model.licoesDominadas
-import com.pdm.dailydev.model.licoesFeitas
-import com.pdm.dailydev.model.Usuario
+import com.pdm.dailydev.ui.telas.menu.MenuUiState
 import com.pdm.dailydev.ui.theme.DailyDevColors
 import androidx.compose.foundation.clickable
 
@@ -34,7 +32,7 @@ private val itensMenu = listOf("Personagem", "Projetos no GitHub", "Comunidade",
 
 @Composable
 fun TelaMenu(
-    usuario: Usuario,
+    uiState: MenuUiState,
     onGithubClick: () -> Unit,
     onSalvarApelido: (String) -> Unit = {},
     onExcluirConta: () -> Unit = {}
@@ -56,7 +54,7 @@ fun TelaMenu(
 
     if (editandoApelido) {
         EditarApelidoDialog(
-            apelidoAtual = usuario.nome,
+            apelidoAtual = uiState.apelido,
             onSalvar = { novo ->
                 onSalvarApelido(novo)
                 editandoApelido = false
@@ -64,10 +62,6 @@ fun TelaMenu(
             onCancelar = { editandoApelido = false }
         )
     }
-
-    val licoesFeitas = usuario.historico.licoesFeitas()
-    val licoesDominadas = usuario.historico.licoesDominadas()
-    val nomeNivel = usuario.nivel.titulo
 
     Column(
         modifier = Modifier
@@ -88,7 +82,7 @@ fun TelaMenu(
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Text(
-                        text = usuario.nome.take(1).uppercase(),
+                        text = uiState.inicial,
                         color = DailyDevColors.PrimaryBlue,
                         fontSize = 26.sp,
                         fontWeight = FontWeight.Bold
@@ -98,18 +92,18 @@ fun TelaMenu(
             Spacer(modifier = Modifier.width(16.dp))
             Column {
                 Text(
-                    text = usuario.nome,
+                    text = uiState.apelido,
                     color = DailyDevColors.TextPrimary,
                     fontSize = 22.sp,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = usuario.email,
+                    text = uiState.email,
                     color = DailyDevColors.TextSecondary,
                     fontSize = 14.sp
                 )
                 Text(
-                    text = "Nível: $nomeNivel",
+                    text = "Nível: ${uiState.nivelTitulo}",
                     color = DailyDevColors.PrimaryBlue,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold
@@ -119,8 +113,8 @@ fun TelaMenu(
 
         // Resumo do progresso
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            ResumoCard(titulo = "Lições feitas", valor = "$licoesFeitas", modifier = Modifier.weight(1f))
-            ResumoCard(titulo = "Dominadas", valor = "$licoesDominadas", modifier = Modifier.weight(1f))
+            ResumoCard(titulo = "Lições feitas", valor = "${uiState.licoesFeitas}", modifier = Modifier.weight(1f))
+            ResumoCard(titulo = "Dominadas", valor = "${uiState.licoesDominadas}", modifier = Modifier.weight(1f))
         }
 
         // Itens do menu (ainda não implementados)
@@ -178,6 +172,7 @@ fun TelaMenu(
         // Ação perigosa fica separada dos outros itens e pede confirmação
         TextButton(
             onClick = { confirmandoExclusao = true },
+            enabled = !uiState.excluindo,
             modifier = Modifier.align(Alignment.CenterHorizontally)
         ) {
             Text(text = "Excluir conta", color = DailyDevColors.AccentOrange)

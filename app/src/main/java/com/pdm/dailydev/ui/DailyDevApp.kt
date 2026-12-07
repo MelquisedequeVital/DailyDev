@@ -33,6 +33,7 @@ import com.pdm.dailydev.ui.telas.LicaoScreen
 import com.pdm.dailydev.ui.telas.TelaLicoes
 import com.pdm.dailydev.ui.telas.TelaMenu
 import com.pdm.dailydev.ui.telas.TelaPrincipal
+import com.pdm.dailydev.ui.telas.menu.MenuEvento
 import com.pdm.dailydev.ui.theme.DailyDevColors
 import java.util.UUID
 import com.pdm.dailydev.ui.telas.GithubScreen
@@ -55,7 +56,27 @@ fun DailyDevApp(
     val principalUiState by appViewModel.principalUiState.collectAsState()
     val catalogoLicoes by appViewModel.catalogoLicoes.collectAsState()
     val licoesUiState by appViewModel.licoesUiState.collectAsState()
-    val usuario by appViewModel.usuario.collectAsState()
+    val menuUiState by appViewModel.menuUiState.collectAsState()
+
+    // Avisos de uma vez só do Menu: escutados aqui em cima para não se perderem ao trocar de aba
+    LaunchedEffect(appViewModel) {
+        appViewModel.menuEventos.collect { evento ->
+            when (evento) {
+                MenuEvento.ContaExcluida -> {
+                    Toast.makeText(context, "Conta excluída", Toast.LENGTH_SHORT).show()
+                    // Volta para o Início, recriado do zero com o aluno zerado
+                    navController.navigate(Rotas.PRINCIPAL) {
+                        popUpTo(Rotas.PRINCIPAL) { inclusive = true }
+                    }
+                }
+                MenuEvento.FalhaAoExcluirConta -> Toast.makeText(
+                    context,
+                    "Não foi possível excluir a conta. Verifique sua conexão.",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
+    }
 
     // Rota no topo da pilha: marca a aba selecionada e esconde a barra durante a lição
     val rotaAtual = navController.currentBackStackEntryAsState().value?.destination?.route
@@ -149,28 +170,12 @@ fun DailyDevApp(
 
             composable(Rotas.MENU) {
                 TelaMenu(
-                    usuario = usuario,
+                    uiState = menuUiState,
                     onGithubClick = {
                         navController.navigate(Rotas.GITHUB)
                     },
                     onSalvarApelido = { appViewModel.atualizarApelido(it) },
-                    onExcluirConta = {
-                        appViewModel.excluirConta { sucesso ->
-                            if (sucesso) {
-                                Toast.makeText(context, "Conta excluída", Toast.LENGTH_SHORT).show()
-                                // Volta para o Início, recriado do zero com o aluno zerado
-                                navController.navigate(Rotas.PRINCIPAL) {
-                                    popUpTo(Rotas.PRINCIPAL) { inclusive = true }
-                                }
-                            } else {
-                                Toast.makeText(
-                                    context,
-                                    "Não foi possível excluir a conta. Verifique sua conexão.",
-                                    Toast.LENGTH_LONG
-                                ).show()
-                            }
-                        }
-                    }
+                    onExcluirConta = { appViewModel.excluirConta() }
                 )
             }
 

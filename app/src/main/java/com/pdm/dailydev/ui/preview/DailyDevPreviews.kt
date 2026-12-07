@@ -17,6 +17,7 @@ import com.pdm.dailydev.ui.telas.TelaMenu
 import com.pdm.dailydev.ui.telas.TelaPrincipal
 import com.pdm.dailydev.ui.telas.licao.LicaoViewModel
 import com.pdm.dailydev.ui.telas.licoes.montarLicoesUiState
+import com.pdm.dailydev.ui.telas.menu.montarMenuUiState
 import com.pdm.dailydev.ui.telas.principal.montarPrincipalUiState
 
 private object DadosPreview {
@@ -125,7 +126,7 @@ private fun TelaLicoesFiltradaPreview() {
 @Composable
 private fun TelaMenuPreview() {
     TelaMenu(
-        usuario = DadosPreview.usuarioComHistorico(),
+        uiState = montarMenuUiState(DadosPreview.usuarioComHistorico()),
         onGithubClick = {}
     )
 }
