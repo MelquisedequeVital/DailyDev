@@ -19,6 +19,7 @@ import com.pdm.dailydev.model.Licao
 import com.pdm.dailydev.ui.components.AlternativaCard
 import com.pdm.dailydev.ui.components.ExplicacaoCard
 import com.pdm.dailydev.ui.components.LicaoHeader
+import com.pdm.dailydev.ui.components.TrechoCodigoCard
 import com.pdm.dailydev.ui.telas.licao.LicaoUiState
 import com.pdm.dailydev.ui.telas.licao.LicaoViewModel
 import com.pdm.dailydev.ui.telas.licao.ResultadoCard
@@ -170,6 +171,11 @@ fun LicaoScreenConteudo(
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold
                     )
+
+                    // RF06: código que a questão pede para analisar (nem toda questão tem)
+                    s.questao.trechoCodigo?.let { codigo ->
+                        TrechoCodigoCard(codigo = codigo)
+                    }
 
                     s.questao.alternativas.forEachIndexed { indiceAlt, textoAlt ->
                         AlternativaCard(

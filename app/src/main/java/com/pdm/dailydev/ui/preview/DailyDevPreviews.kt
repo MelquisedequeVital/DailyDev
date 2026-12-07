@@ -39,7 +39,8 @@ private object DadosPreview {
             Questao(
                 enunciado = "O que ocorre ao reatribuir uma variável 'val'?",
                 alternativas = listOf("Atualiza normalmente", "Erro de compilação"),
-                indiceCorreto = 1
+                indiceCorreto = 1,
+                trechoCodigo = "val nome = \"Ana\"\nnome = \"Bia\""
             )
         )
     )
@@ -150,6 +151,16 @@ private fun LicaoQuestaoPreview() {
     LicaoScreenConteudo(
         licao = licao,
         uiState = EtapaQuestao(indice = 0).toUiState(licao, respostas = mapOf(0 to 1))
+    )
+}
+
+@Preview(name = "Lição - questão com código", showBackground = true, showSystemUi = true)
+@Composable
+private fun LicaoQuestaoComCodigoPreview() {
+    val licao = DadosPreview.licaoVal
+    LicaoScreenConteudo(
+        licao = licao,
+        uiState = EtapaQuestao(indice = 1).toUiState(licao, respostas = emptyMap())
     )
 }
 
