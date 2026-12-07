@@ -26,4 +26,7 @@ interface QuestaoDao {
 
     @Query("DELETE FROM questoes")
     suspend fun excluirTodas()
+
+    @Query("DELETE FROM questoes WHERE licaoId = :licaoId")
+    suspend fun excluirPorLicao(licaoId: String)
 }

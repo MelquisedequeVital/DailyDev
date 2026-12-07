@@ -6,42 +6,95 @@ import com.pdm.dailydev.model.Assunto
 import com.pdm.dailydev.model.Licao
 import com.pdm.dailydev.model.Questao
 import java.util.UUID
+import com.pdm.dailydev.data.local.CatalogoLocalDataSource
+import kotlinx.coroutines.CancellationException
 
 class LicaoRepositoryFirestore(
-    private val db: FirebaseFirestore
+    private val db: FirebaseFirestore,
+    private val catalogoLocal: CatalogoLocalDataSource
 ) : LicaoRepository {
 
     private val assuntosCollection = db.collection("assuntos")
     private val licoesCollection = db.collection("licoes")
 
     override suspend fun obterTodosAssuntos(): List<Assunto> {
-        val snapshot = assuntosCollection.get().awaitResult()
-        return snapshot.documents.mapNotNull { doc ->
-            documentoParaAssunto(doc)
+        return try {
+            val snapshot = assuntosCollection.get().awaitResult()
+
+            val assuntos = snapshot.documents.mapNotNull { doc ->
+                documentoParaAssunto(doc)
+            }
+
+            catalogoLocal.salvarAssuntos(assuntos)
+
+            assuntos
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            catalogoLocal.obterTodosAssuntos()
         }
     }
 
     override suspend fun obterTodasLicoes(): List<Licao> {
-        val snapshot = licoesCollection.get().awaitResult()
-        return snapshot.documents.mapNotNull { doc ->
-            documentoParaLicao(doc)
+        return try {
+            val snapshot = licoesCollection.get().awaitResult()
+
+            val licoes = snapshot.documents.mapNotNull { doc ->
+                documentoParaLicao(doc)
+            }
+
+            catalogoLocal.substituirTodasLicoes(licoes)
+
+            licoes
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            catalogoLocal.obterTodasLicoes()
         }
     }
 
     override suspend fun obterLicoesPorAssunto(assuntoId: UUID): List<Licao> {
-        val snapshot = licoesCollection
-            .whereEqualTo("assuntoId", assuntoId.toString())
-            .get()
-            .awaitResult()
+        return try {
+            val snapshot = licoesCollection
+                .whereEqualTo("assuntoId", assuntoId.toString())
+                .get()
+                .awaitResult()
 
-        return snapshot.documents.mapNotNull { doc ->
-            documentoParaLicao(doc)
+            val licoes = snapshot.documents.mapNotNull { doc ->
+                documentoParaLicao(doc)
+            }
+
+            catalogoLocal.salvarLicoes(licoes)
+
+            licoes
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            catalogoLocal.obterLicoesPorAssunto(assuntoId)
         }
     }
 
     override suspend fun obterLicaoPorId(id: UUID): Licao? {
-        val doc = licoesCollection.document(id.toString()).get().awaitResult()
-        return if (doc.exists()) documentoParaLicao(doc) else null
+        return try {
+            val doc = licoesCollection
+                .document(id.toString())
+                .get()
+                .awaitResult()
+
+            if (!doc.exists()) {
+                return null
+            }
+
+            val licao = documentoParaLicao(doc) ?: return null
+
+            catalogoLocal.salvarLicoes(listOf(licao))
+
+            licao
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            catalogoLocal.obterLicaoPorId(id)
+        }
     }
 
     private fun documentoParaAssunto(doc: DocumentSnapshot): Assunto? {
