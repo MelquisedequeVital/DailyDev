@@ -30,6 +30,7 @@ class PrincipalViewModelTest {
         assertEquals(DadosTeste.licaoKotlin, estado.proximaLicao)
         assertEquals(DadosTeste.catalogo, estado.catalogoLicoes)
         assertEquals("Iniciar Lição Recomendada", estado.textoBotao)
+        assertEquals("0 dias", estado.textoSequencia) // aluno novo
         assertTrue(estado.botaoAtivo)
     }
 
@@ -44,6 +45,7 @@ class PrincipalViewModelTest {
         val estado = viewModel.uiState.value
         assertEquals(1, estado.usuario.historico.size)
         assertEquals(1, estado.licoesDominadas)
+        assertEquals("1 dia", estado.textoSequencia) // estudou hoje
         assertEquals(DadosTeste.licaoGit, estado.proximaLicao)
     }
 

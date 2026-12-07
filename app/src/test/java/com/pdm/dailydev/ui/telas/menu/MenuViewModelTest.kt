@@ -34,6 +34,9 @@ class MenuViewModelTest {
         assertEquals(2, viewModel.uiState.value.licoesFeitas)
         assertEquals(1, viewModel.uiState.value.licoesDominadas)
         assertEquals("Iniciante", viewModel.uiState.value.nomeNivel)
+        // RF05: Kotlin acertou 2 de 2 (100), Git 0 de 2 (0)
+        val pontuacoes = viewModel.uiState.value.pontuacoes.associate { it.assunto.nome to it.pontuacao }
+        assertEquals(mapOf("Kotlin" to 100, "Git" to 0), pontuacoes)
     }
 
     @Test
