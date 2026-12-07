@@ -3,7 +3,9 @@ package com.pdm.dailydev.model
 data class Questao(
     val enunciado: String,
     val alternativas: List<String>,
-    val indiceCorreto: Int
+    val indiceCorreto: Int,
+    // Código mostrado junto do enunciado (RF06); null = questão só com texto
+    val trechoCodigo: String? = null
 ) {
     init {
         require(alternativas.size >= 2) {
