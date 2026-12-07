@@ -13,10 +13,11 @@ import com.pdm.dailydev.model.Questao
 import com.pdm.dailydev.model.Usuario
 import com.pdm.dailydev.ui.telas.LicaoScreen
 import com.pdm.dailydev.ui.telas.TelaLicoesConteudo
-import com.pdm.dailydev.ui.telas.TelaMenu
+import com.pdm.dailydev.ui.telas.TelaMenuConteudo
 import com.pdm.dailydev.ui.telas.TelaPrincipalConteudo
 import com.pdm.dailydev.ui.telas.licao.LicaoViewModel
 import com.pdm.dailydev.ui.telas.licoes.LicoesUiState
+import com.pdm.dailydev.ui.telas.menu.MenuUiState
 import com.pdm.dailydev.ui.telas.principal.PrincipalUiState
 
 private object DadosPreview {
@@ -124,8 +125,8 @@ private fun TelaLicoesFiltradaPreview() {
 @Preview(name = "Menu / perfil", showBackground = true, showSystemUi = true)
 @Composable
 private fun TelaMenuPreview() {
-    TelaMenu(
-        usuario = DadosPreview.usuarioComHistorico(),
+    TelaMenuConteudo(
+        uiState = MenuUiState(usuario = DadosPreview.usuarioComHistorico()),
         onGithubClick = {}
     )
 }
