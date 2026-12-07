@@ -56,7 +56,10 @@ class AppViewModel(
         }
     }
 
-    // Aluno atual: imutável; cada mudança publica uma cópia nova e as telas se redesenham
+    // ---- Dados de origem (privados). As telas não leem estes fluxos direto:
+    // ---- recebem os UiState prontos montados mais abaixo.
+
+    // Aluno atual: imutável; cada mudança publica uma cópia nova e os UiState se recalculam
     private val _usuario = MutableStateFlow(
         Usuario(
             nome = NOME_PADRAO,
@@ -64,25 +67,23 @@ class AppViewModel(
             senhaHash = "123"
         )
     )
-    val usuario: StateFlow<Usuario> = _usuario.asStateFlow()
 
     private val _catalogoLicoes = MutableStateFlow<List<Licao>>(emptyList())
+    // Único fluxo de dado cru que continua público: a rota da Lição busca a lição pelo id aqui
     val catalogoLicoes: StateFlow<List<Licao>> = _catalogoLicoes.asStateFlow()
 
     private val _proximaLicao = MutableStateFlow<Licao?>(null)
-    val proximaLicao: StateFlow<Licao?> = _proximaLicao.asStateFlow()
 
     // true enquanto busca as lições no banco
     private val _carregando = MutableStateFlow(false)
-    val carregando: StateFlow<Boolean> = _carregando.asStateFlow()
 
     // mensagem para o usuário quando não foi possível carregar (null = tudo certo)
     private val _erro = MutableStateFlow<String?>(null)
-    val erro: StateFlow<String?> = _erro.asStateFlow()
 
     // Fica aqui (e não na tela) para não se perder ao trocar de aba
     private val _filtro = MutableStateFlow(FiltroLicoes())
-    val filtro: StateFlow<FiltroLicoes> = _filtro.asStateFlow()
+
+    // ---- Estados prontos de cada tela
 
     // Estado pronto da tela Início: recalculado sempre que um dos dados de origem muda
     val principalUiState: StateFlow<PrincipalUiState> = combine(
