@@ -14,8 +14,9 @@ import com.pdm.dailydev.model.Usuario
 import com.pdm.dailydev.ui.telas.LicaoScreen
 import com.pdm.dailydev.ui.telas.TelaLicoes
 import com.pdm.dailydev.ui.telas.TelaMenu
-import com.pdm.dailydev.ui.telas.TelaPrincipal
+import com.pdm.dailydev.ui.telas.TelaPrincipalConteudo
 import com.pdm.dailydev.ui.telas.licao.LicaoViewModel
+import com.pdm.dailydev.ui.telas.principal.PrincipalUiState
 
 private object DadosPreview {
     val assuntoKotlin = Assunto(nome = "Variáveis e Tipos")
@@ -67,10 +68,12 @@ private object DadosPreview {
 @Preview(name = "Principal - vazio", showBackground = true, showSystemUi = true)
 @Composable
 private fun TelaPrincipalVaziaPreview() {
-    TelaPrincipal(
-        usuario = DadosPreview.usuarioNovo(),
-        catalogoLicoes = DadosPreview.catalogo,
-        proximaLicao = DadosPreview.licaoVal,
+    TelaPrincipalConteudo(
+        uiState = PrincipalUiState(
+            usuario = DadosPreview.usuarioNovo(),
+            catalogoLicoes = DadosPreview.catalogo,
+            proximaLicao = DadosPreview.licaoVal
+        ),
         onIniciarClick = {}
     )
 }
@@ -78,10 +81,12 @@ private fun TelaPrincipalVaziaPreview() {
 @Preview(name = "Principal - com histórico", showBackground = true, showSystemUi = true)
 @Composable
 private fun TelaPrincipalHistoricoPreview() {
-    TelaPrincipal(
-        usuario = DadosPreview.usuarioComHistorico(),
-        catalogoLicoes = DadosPreview.catalogo,
-        proximaLicao = null,
+    TelaPrincipalConteudo(
+        uiState = PrincipalUiState(
+            usuario = DadosPreview.usuarioComHistorico(),
+            catalogoLicoes = DadosPreview.catalogo,
+            proximaLicao = null
+        ),
         onIniciarClick = {}
     )
 }

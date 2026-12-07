@@ -52,10 +52,7 @@ fun DailyDevApp(
     val navController = rememberNavController()
     val context = LocalContext.current // usado para mostrar os avisos (Toast)
 
-    val proximaLicao by appViewModel.proximaLicao.collectAsState()
     val catalogoLicoes by appViewModel.catalogoLicoes.collectAsState()
-    val carregando by appViewModel.carregando.collectAsState()
-    val erro by appViewModel.erro.collectAsState()
     val filtro by appViewModel.filtro.collectAsState()
     val usuario by appViewModel.usuario.collectAsState()
 
@@ -96,15 +93,7 @@ fun DailyDevApp(
         ) {
             composable(Rotas.PRINCIPAL) {
                 TelaPrincipal(
-                    usuario = usuario,
-                    catalogoLicoes = catalogoLicoes,
-                    proximaLicao = proximaLicao,
-                    onIniciarClick = {
-                        proximaLicao?.let { navController.navigate(Rotas.licao(it.id)) }
-                    },
-                    carregando = carregando,
-                    erro = erro,
-                    onTentarNovamenteClick = { appViewModel.carregarLicoes() }
+                    onAbrirLicao = { licaoId -> navController.navigate(Rotas.licao(licaoId)) }
                 )
             }
 
