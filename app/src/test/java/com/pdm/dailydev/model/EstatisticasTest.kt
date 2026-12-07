@@ -2,6 +2,7 @@ package com.pdm.dailydev.model
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import java.util.TimeZone
 import java.util.UUID
 
 class EstatisticasTest {
@@ -81,5 +82,46 @@ class EstatisticasTest {
 
         assertEquals(0, pontuacoes.first { it.assunto == kotlin }.pontuacao)
         assertEquals(100, pontuacoes.first { it.assunto == git }.pontuacao)
+    }
+}
+
+// RF05: streak. Fuso fixo (UTC) para o teste não depender do relógio da máquina.
+private val UTC = TimeZone.getTimeZone("UTC")
+private const val DIA = 24 * 60 * 60 * 1000L
+private const val HOJE_MEIO_DIA = 20_000 * DIA + 12 * 60 * 60 * 1000L
+
+private fun estudouEm(vararg diasAtras: Int): List<Tentativa> = diasAtras.map {
+    Tentativa(
+        usuarioId = UUID.randomUUID(),
+        licaoId = UUID.randomUUID(),
+        acertos = 1,
+        totalQuestoes = 1,
+        dataHoraMillis = HOJE_MEIO_DIA - it * DIA
+    )
+}
+
+class SequenciaDiasTest {
+
+    private fun List<Tentativa>.sequencia() = diasSeguidos(agoraMillis = HOJE_MEIO_DIA, fuso = UTC)
+
+    @Test
+    fun `sem historico a sequencia e zero`() {
+        assertEquals(0, emptyList<Tentativa>().sequencia())
+    }
+
+    @Test
+    fun `dias seguidos ate hoje contam todos e repetir no mesmo dia nao soma`() {
+        assertEquals(3, estudouEm(0, 0, 1, 2).sequencia())
+    }
+
+    @Test
+    fun `sem estudo hoje a sequencia ate ontem continua valendo`() {
+        assertEquals(2, estudouEm(1, 2).sequencia())
+    }
+
+    @Test
+    fun `um dia sem estudo quebra a sequencia`() {
+        assertEquals(1, estudouEm(0, 2, 3).sequencia()) // pulou ontem
+        assertEquals(0, estudouEm(2, 3).sequencia())    // nem hoje nem ontem
     }
 }

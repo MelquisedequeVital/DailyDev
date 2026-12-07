@@ -120,7 +120,7 @@ fun TelaPrincipalConteudo(
                     border = BorderStroke(1.5.dp, DailyDevColors.AccentOrange)
                 ) {
                     Text(
-                        text = "7 dias",
+                        text = uiState.textoSequencia,
                         color = DailyDevColors.AccentOrange,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,

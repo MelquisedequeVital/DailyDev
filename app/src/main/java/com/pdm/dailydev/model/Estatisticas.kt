@@ -1,5 +1,6 @@
 package com.pdm.dailydev.model
 
+import java.util.TimeZone
 import kotlin.math.roundToInt
 
 /** Aproveitamento mínimo (70%) para considerar uma lição dominada. */
@@ -30,4 +31,32 @@ fun List<Tentativa>.pontuacaoPorConteudo(catalogo: List<Licao>): List<PontuacaoC
         val media = licoes.map { melhorPorLicao[it.id] ?: 0.0 }.average()
         PontuacaoConteudo(assunto, (media * 100).roundToInt())
     }
+}
+
+private const val MILLIS_POR_DIA = 24 * 60 * 60 * 1000L
+
+/** Número do dia (no fuso do aluno) em que [millis] caiu: dias seguidos têm números seguidos. */
+private fun diaLocal(millis: Long, fuso: TimeZone): Long =
+    Math.floorDiv(millis + fuso.getOffset(millis), MILLIS_POR_DIA)
+
+/**
+ * Sequência de dias seguidos estudando (streak, RF05): conta para trás a partir de hoje.
+ * Se o aluno ainda não estudou hoje, a sequência que terminou ontem continua valendo
+ * (ela só zera quando passa um dia inteiro sem estudo).
+ */
+fun List<Tentativa>.diasSeguidos(
+    agoraMillis: Long = System.currentTimeMillis(),
+    fuso: TimeZone = TimeZone.getDefault()
+): Int {
+    val diasEstudados = map { diaLocal(it.dataHoraMillis, fuso) }.toSet()
+
+    var dia = diaLocal(agoraMillis, fuso)
+    if (dia !in diasEstudados) dia-- // hoje ainda não: começa a contar de ontem
+
+    var sequencia = 0
+    while (dia in diasEstudados) {
+        sequencia++
+        dia--
+    }
+    return sequencia
 }
