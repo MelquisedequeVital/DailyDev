@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.google.gms.google.services)
+    alias(libs.plugins.ksp)
 }
 
 android {
@@ -73,4 +74,7 @@ dependencies {
     implementation(libs.koin.androidx.compose)
     // Navigation
     implementation(libs.androidx.navigation.compose)
+    // Room
+    implementation(libs.room.runtime)
+    ksp(libs.room.compiler)
 }
