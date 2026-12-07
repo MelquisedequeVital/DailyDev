@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.util.UUID
+import kotlinx.coroutines.CancellationException
 
 /**
  * Estado compartilhado entre as telas: aluno, catálogo de lições e próxima lição recomendada.
@@ -62,24 +63,54 @@ class SessaoRepository(
         escopo.launch {
             _carregando.update { true }
             _erro.update { null }
+
             try {
+                // 1. Carrega as lições do Firestore ou do Room.
                 val licoes = licaoRepository.obterTodasLicoes()
-                // Histórico antes de recomendar: a recomendação depende do que o aluno já fez
-                val historico = progressoRepository.carregarHistorico(_usuario.value.id)
-                _usuario.update { it.copy(historico = historico) }
-                // Se o aluno nunca escolheu um apelido, continua "Dev"
-                progressoRepository.carregarApelido()?.let { apelido ->
-                    _usuario.update { it.copy(nome = apelido) }
-                }
+
+                // 2. Atualiza imediatamente o catálogo da sessão.
                 _catalogo.update { licoes }
-                recomendarProxima()
+
                 if (licoes.isEmpty()) {
-                    _erro.update { "Não foi possível carregar as lições. Verifique sua conexão." }
+                    _erro.update {
+                        "Não foi possível carregar as lições. Verifique sua conexão."
+                    }
                 }
+
+                // 3. Carrega o histórico separadamente.
+                try {
+                    val historico = progressoRepository.carregarHistorico(
+                        _usuario.value.id
+                    )
+
+                    _usuario.update {
+                        it.copy(historico = historico)
+                    }
+
+                    progressoRepository.carregarApelido()?.let { apelido ->
+                        _usuario.update {
+                            it.copy(nome = apelido)
+                        }
+                    }
+
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.w(TAG, "Não foi possível carregar o histórico.", e)
+                }
+
+                // 4. Atualiza a recomendação.
+                recomendarProxima()
+
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                // sem o try/catch, um erro do banco (ex.: sem permissão) fecharia o app
-                Log.w(TAG, "Erro ao carregar lições/progresso", e)
-                _erro.update { "Erro ao carregar as lições. Verifique sua conexão." }
+                Log.w(TAG, "Erro ao carregar catálogo de lições.", e)
+
+                _erro.update {
+                    "Erro ao carregar as lições. Verifique sua conexão."
+                }
+
             } finally {
                 _carregando.update { false }
             }

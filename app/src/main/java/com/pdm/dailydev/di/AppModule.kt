@@ -24,6 +24,9 @@ import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
+import androidx.room.Room
+import com.pdm.dailydev.data.local.DailyDevDatabase
+import com.pdm.dailydev.data.local.CatalogoLocalDataSource
 
 private const val GITHUB_BASE_URL = "https://api.github.com/"
 
@@ -37,6 +40,30 @@ val appModule = module {
     // Firebase
     single { FirebaseFirestore.getInstance() }
     single { FirebaseAuth.getInstance() }
+
+    // Banco de dados local (Room)
+    single {
+        Room.databaseBuilder(
+            get(),
+            DailyDevDatabase::class.java,
+            "dailydev_database"
+        ).build()
+    }
+
+    // DAOs
+    single { get<DailyDevDatabase>().assuntoDao() }
+    single { get<DailyDevDatabase>().licaoDao() }
+    single { get<DailyDevDatabase>().questaoDao() }
+
+    // Acesso ao catálogo local
+    single {
+        CatalogoLocalDataSource(
+            database = get(),
+            assuntoDao = get(),
+            licaoDao = get(),
+            questaoDao = get()
+        )
+    }
 
     // Rede (API do GitHub)
     single {
