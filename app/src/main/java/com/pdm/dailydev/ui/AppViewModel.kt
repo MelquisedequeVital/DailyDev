@@ -14,6 +14,8 @@ import com.pdm.dailydev.filtro.FiltroLicoes
 import com.pdm.dailydev.model.Licao
 import com.pdm.dailydev.model.Usuario
 import com.pdm.dailydev.recomendacao.MotorRecomendacao
+import com.pdm.dailydev.ui.telas.licoes.LicoesUiState
+import com.pdm.dailydev.ui.telas.licoes.montarLicoesUiState
 import com.pdm.dailydev.ui.telas.principal.PrincipalUiState
 import com.pdm.dailydev.ui.telas.principal.montarPrincipalUiState
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -87,6 +89,17 @@ class AppViewModel(
         initialValue = montarPrincipalUiState(
             _usuario.value, _catalogoLicoes.value, _proximaLicao.value, _carregando.value, _erro.value
         )
+    )
+
+    // Estado pronto da tela Lições: refiltra quando muda o catálogo, o histórico ou o filtro
+    val licoesUiState: StateFlow<LicoesUiState> = combine(
+        _catalogoLicoes, _usuario, _filtro
+    ) { catalogo, usuario, filtro ->
+        montarLicoesUiState(catalogo, usuario.historico, filtro)
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = montarLicoesUiState(_catalogoLicoes.value, _usuario.value.historico, _filtro.value)
     )
 
     init {

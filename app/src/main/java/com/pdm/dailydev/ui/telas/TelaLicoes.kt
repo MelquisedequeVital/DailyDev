@@ -32,21 +32,17 @@ import com.pdm.dailydev.filtro.FaixaDificuldade
 import com.pdm.dailydev.filtro.FiltroLicoes
 import com.pdm.dailydev.filtro.OrdemLicoes
 import com.pdm.dailydev.filtro.StatusLicao
-import com.pdm.dailydev.filtro.aplicarFiltro
 import com.pdm.dailydev.model.Licao
-import com.pdm.dailydev.model.Tentativa
+import com.pdm.dailydev.ui.telas.licoes.LicoesUiState
 import com.pdm.dailydev.ui.theme.DailyDevColors
 
 @Composable
 fun TelaLicoes(
-    catalogoLicoes: List<Licao>,
-    historico: List<Tentativa>,
-    filtro: FiltroLicoes,
+    uiState: LicoesUiState,
     onFiltroChange: (FiltroLicoes) -> Unit,
     onLicaoClick: (Licao) -> Unit
 ) {
-    // Aplica o filtro e agrupa o resultado pelo assunto: Map<Assunto, List<Licao>>
-    val licoesPorAssunto = aplicarFiltro(catalogoLicoes, historico, filtro).groupBy { it.assunto }
+    val filtro = uiState.filtro
 
     Column(
         modifier = Modifier
@@ -70,7 +66,7 @@ fun TelaLicoes(
             )
             TextButton(
                 onClick = { onFiltroChange(FiltroLicoes()) },
-                enabled = filtro != FiltroLicoes()
+                enabled = uiState.podeLimparFiltros
             ) {
                 Text("Limpar filtros")
             }
@@ -128,7 +124,7 @@ fun TelaLicoes(
             modifier = Modifier.fillMaxWidth()
         )
 
-        if (licoesPorAssunto.isEmpty()) {
+        if (uiState.nenhumResultado) {
             Text(
                 text = "Nenhuma lição encontrada com esses filtros.",
                 color = DailyDevColors.TextSecondary,
@@ -136,16 +132,16 @@ fun TelaLicoes(
             )
         }
 
-        licoesPorAssunto.forEach { (assunto, licoes) ->
+        uiState.secoes.forEach { secao ->
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    text = assunto.nome,
+                    text = secao.assunto,
                     color = DailyDevColors.TextPrimary,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold
                 )
 
-                licoes.forEach { licao ->
+                secao.licoes.forEach { licao ->
                     LicaoItem(licao = licao, onClick = { onLicaoClick(licao) })
                 }
             }

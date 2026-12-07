@@ -16,6 +16,7 @@ import com.pdm.dailydev.ui.telas.TelaLicoes
 import com.pdm.dailydev.ui.telas.TelaMenu
 import com.pdm.dailydev.ui.telas.TelaPrincipal
 import com.pdm.dailydev.ui.telas.licao.LicaoViewModel
+import com.pdm.dailydev.ui.telas.licoes.montarLicoesUiState
 import com.pdm.dailydev.ui.telas.principal.montarPrincipalUiState
 
 private object DadosPreview {
@@ -99,9 +100,7 @@ private fun TelaPrincipalHistoricoPreview() {
 @Composable
 private fun TelaLicoesPreview() {
     TelaLicoes(
-        catalogoLicoes = DadosPreview.catalogo,
-        historico = emptyList(),
-        filtro = FiltroLicoes(),
+        uiState = montarLicoesUiState(DadosPreview.catalogo, emptyList(), FiltroLicoes()),
         onFiltroChange = {},
         onLicaoClick = {}
     )
@@ -112,9 +111,11 @@ private fun TelaLicoesPreview() {
 private fun TelaLicoesFiltradaPreview() {
     val usuario = DadosPreview.usuarioComHistorico()
     TelaLicoes(
-        catalogoLicoes = DadosPreview.catalogo,
-        historico = usuario.historico,
-        filtro = FiltroLicoes(faixa = FaixaDificuldade.FACIL, status = StatusLicao.DOMINADA),
+        uiState = montarLicoesUiState(
+            catalogo = DadosPreview.catalogo,
+            historico = usuario.historico,
+            filtro = FiltroLicoes(faixa = FaixaDificuldade.FACIL, status = StatusLicao.DOMINADA)
+        ),
         onFiltroChange = {},
         onLicaoClick = {}
     )

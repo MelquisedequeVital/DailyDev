@@ -54,7 +54,7 @@ fun DailyDevApp(
 
     val principalUiState by appViewModel.principalUiState.collectAsState()
     val catalogoLicoes by appViewModel.catalogoLicoes.collectAsState()
-    val filtro by appViewModel.filtro.collectAsState()
+    val licoesUiState by appViewModel.licoesUiState.collectAsState()
     val usuario by appViewModel.usuario.collectAsState()
 
     // Rota no topo da pilha: marca a aba selecionada e esconde a barra durante a lição
@@ -141,9 +141,7 @@ fun DailyDevApp(
 
             composable(Rotas.LICOES) {
                 TelaLicoes(
-                    catalogoLicoes = catalogoLicoes,
-                    historico = usuario.historico,
-                    filtro = filtro,
+                    uiState = licoesUiState,
                     onFiltroChange = { appViewModel.atualizarFiltro(it) },
                     onLicaoClick = { licao -> navController.navigate(Rotas.licao(licao.id)) }
                 )
