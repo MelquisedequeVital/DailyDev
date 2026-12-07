@@ -13,32 +13,76 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import android.widget.Toast
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.pdm.dailydev.model.licoesDominadas
-import com.pdm.dailydev.model.licoesFeitas
-import com.pdm.dailydev.model.Usuario
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.pdm.dailydev.ui.telas.menu.MenuUiState
+import com.pdm.dailydev.ui.telas.menu.MenuViewModel
+import com.pdm.dailydev.ui.telas.menu.ResultadoExclusao
 import com.pdm.dailydev.ui.theme.DailyDevColors
 import androidx.compose.foundation.clickable
 
 // Itens do protótipo que ainda não existem no app
 private val itensMenu = listOf("Personagem", "Projetos no GitHub", "Comunidade", "Amigos", "Tema", "Sair")
 
+/** Versão usada no app: pega o MenuViewModel e repassa o estado para a tela. */
 @Composable
 fun TelaMenu(
-    usuario: Usuario,
+    onGithubClick: () -> Unit,
+    onContaExcluida: () -> Unit,
+    viewModel: MenuViewModel = viewModel(factory = MenuViewModel.Factory)
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current // usado para mostrar os avisos (Toast)
+
+    // Reage ao resultado da exclusão: mostra o aviso uma vez e avisa o ViewModel
+    val resultadoExclusao = uiState.resultadoExclusao
+    LaunchedEffect(resultadoExclusao) {
+        when (resultadoExclusao) {
+            ResultadoExclusao.SUCESSO -> {
+                Toast.makeText(context, "Conta excluída", Toast.LENGTH_SHORT).show()
+                onContaExcluida()
+            }
+            ResultadoExclusao.FALHA -> Toast.makeText(
+                context,
+                "Não foi possível excluir a conta. Verifique sua conexão.",
+                Toast.LENGTH_LONG
+            ).show()
+            null -> return@LaunchedEffect
+        }
+        viewModel.avisoExclusaoMostrado()
+    }
+
+    TelaMenuConteudo(
+        uiState = uiState,
+        onGithubClick = onGithubClick,
+        onSalvarApelido = { viewModel.salvarApelido(it) },
+        onExcluirConta = { viewModel.excluirConta() }
+    )
+}
+
+/** Só desenha: recebe o estado pronto e avisa os cliques (usada também nos Previews). */
+@Composable
+fun TelaMenuConteudo(
+    uiState: MenuUiState,
     onGithubClick: () -> Unit,
     onSalvarApelido: (String) -> Unit = {},
     onExcluirConta: () -> Unit = {}
 ) {
+    val usuario = uiState.usuario
+
     // Guarda se a janela de editar apelido está aberta
     var editandoApelido by remember { mutableStateOf(false) }
     // Guarda se a janela de confirmar a exclusão está aberta
@@ -65,9 +109,9 @@ fun TelaMenu(
         )
     }
 
-    val licoesFeitas = usuario.historico.licoesFeitas()
-    val licoesDominadas = usuario.historico.licoesDominadas()
-    val nomeNivel = usuario.nivel.titulo
+    val licoesFeitas = uiState.licoesFeitas
+    val licoesDominadas = uiState.licoesDominadas
+    val nomeNivel = uiState.nomeNivel
 
     Column(
         modifier = Modifier

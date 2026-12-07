@@ -1,7 +1,5 @@
 package com.pdm.dailydev.ui
 
-import android.widget.Toast
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
@@ -16,12 +14,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -45,19 +39,10 @@ private val abas = listOf(
     Aba(Rotas.MENU, "Menu", Icons.Filled.Person)
 )
 
+/** Só navegação: cada rota chama a tela, e cada tela pega o próprio ViewModel. */
 @Composable
-fun DailyDevApp(
-    appViewModel: AppViewModel = viewModel(factory = AppViewModel.Factory)
-) {
+fun DailyDevApp() {
     val navController = rememberNavController()
-    val context = LocalContext.current // usado para mostrar os avisos (Toast)
-
-    val proximaLicao by appViewModel.proximaLicao.collectAsState()
-    val catalogoLicoes by appViewModel.catalogoLicoes.collectAsState()
-    val carregando by appViewModel.carregando.collectAsState()
-    val erro by appViewModel.erro.collectAsState()
-    val filtro by appViewModel.filtro.collectAsState()
-    val usuario by appViewModel.usuario.collectAsState()
 
     // Rota no topo da pilha: marca a aba selecionada e esconde a barra durante a lição
     val rotaAtual = navController.currentBackStackEntryAsState().value?.destination?.route
@@ -96,15 +81,7 @@ fun DailyDevApp(
         ) {
             composable(Rotas.PRINCIPAL) {
                 TelaPrincipal(
-                    usuario = usuario,
-                    catalogoLicoes = catalogoLicoes,
-                    proximaLicao = proximaLicao,
-                    onIniciarClick = {
-                        proximaLicao?.let { navController.navigate(Rotas.licao(it.id)) }
-                    },
-                    carregando = carregando,
-                    erro = erro,
-                    onTentarNovamenteClick = { appViewModel.carregarLicoes() }
+                    onAbrirLicao = { licaoId -> navController.navigate(Rotas.licao(licaoId)) }
                 )
             }
 
@@ -115,31 +92,20 @@ fun DailyDevApp(
                 val licaoId = backStackEntry.arguments
                     ?.getString(Rotas.ARG_LICAO_ID)
                     ?.let(UUID::fromString)
-                val licao = catalogoLicoes.find { it.id == licaoId }
 
-                if (licao == null) {
-                    // ID não existe mais no catálogo: volta para a principal
+                if (licaoId == null) {
+                    // Rota sem ID: volta para a principal
                     LaunchedEffect(Unit) { navController.popBackStack(Rotas.PRINCIPAL, inclusive = false) }
                     return@composable
                 }
 
                 LicaoScreen(
-                    licao = licao,
-                    onVoltarClick = { navController.popBackStack() },
-                    onConcluirLicao = { respostas, irParaProxima ->
-                        // Ignora toques enquanto a tela está saindo (animação), evitando registro duplicado
-                        if (!backStackEntry.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
-                            return@LicaoScreen
-                        }
-
-                        val recomendada = appViewModel.concluirLicao(licao, respostas)
-
-                        if (irParaProxima && recomendada != null) {
-                            navController.navigate(Rotas.licao(recomendada.id)) {
-                                popUpTo(Rotas.PRINCIPAL)
-                            }
-                        } else {
-                            navController.popBackStack(Rotas.PRINCIPAL, inclusive = false)
+                    licaoId = licaoId,
+                    onVoltar = { navController.popBackStack() },
+                    onIrParaInicio = { navController.popBackStack(Rotas.PRINCIPAL, inclusive = false) },
+                    onAbrirLicao = { proximaId ->
+                        navController.navigate(Rotas.licao(proximaId)) {
+                            popUpTo(Rotas.PRINCIPAL)
                         }
                     }
                 )
@@ -147,36 +113,19 @@ fun DailyDevApp(
 
             composable(Rotas.LICOES) {
                 TelaLicoes(
-                    catalogoLicoes = catalogoLicoes,
-                    historico = usuario.historico,
-                    filtro = filtro,
-                    onFiltroChange = { appViewModel.atualizarFiltro(it) },
-                    onLicaoClick = { licao -> navController.navigate(Rotas.licao(licao.id)) }
+                    onAbrirLicao = { licaoId -> navController.navigate(Rotas.licao(licaoId)) }
                 )
             }
 
             composable(Rotas.MENU) {
                 TelaMenu(
-                    usuario = usuario,
                     onGithubClick = {
                         navController.navigate(Rotas.GITHUB)
                     },
-                    onSalvarApelido = { appViewModel.atualizarApelido(it) },
-                    onExcluirConta = {
-                        appViewModel.excluirConta { sucesso ->
-                            if (sucesso) {
-                                Toast.makeText(context, "Conta excluída", Toast.LENGTH_SHORT).show()
-                                // Volta para o Início, recriado do zero com o aluno zerado
-                                navController.navigate(Rotas.PRINCIPAL) {
-                                    popUpTo(Rotas.PRINCIPAL) { inclusive = true }
-                                }
-                            } else {
-                                Toast.makeText(
-                                    context,
-                                    "Não foi possível excluir a conta. Verifique sua conexão.",
-                                    Toast.LENGTH_LONG
-                                ).show()
-                            }
+                    onContaExcluida = {
+                        // Volta para o Início, recriado do zero com o aluno zerado
+                        navController.navigate(Rotas.PRINCIPAL) {
+                            popUpTo(Rotas.PRINCIPAL) { inclusive = true }
                         }
                     }
                 )

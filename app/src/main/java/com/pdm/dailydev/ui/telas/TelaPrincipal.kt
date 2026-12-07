@@ -7,45 +7,55 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.pdm.dailydev.model.Licao
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.pdm.dailydev.model.NivelUsuario
-import com.pdm.dailydev.model.licoesDominadas
-import com.pdm.dailydev.model.Usuario
 import com.pdm.dailydev.ui.components.DailyDevTopBar
 import com.pdm.dailydev.ui.components.HistoricoLicaoCard
 import com.pdm.dailydev.ui.components.NivelItemRow
+import com.pdm.dailydev.ui.telas.principal.PrincipalUiState
+import com.pdm.dailydev.ui.telas.principal.PrincipalViewModel
 import com.pdm.dailydev.ui.theme.DailyDevColors
+import java.util.UUID
 
+/** Versão usada no app: pega o PrincipalViewModel e repassa o estado para a tela. */
 @Composable
 fun TelaPrincipal(
-    usuario: Usuario,
-    catalogoLicoes: List<Licao>,
-    proximaLicao: Licao?,
+    onAbrirLicao: (UUID) -> Unit,
+    viewModel: PrincipalViewModel = viewModel(factory = PrincipalViewModel.Factory)
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    TelaPrincipalConteudo(
+        uiState = uiState,
+        onIniciarClick = { uiState.proximaLicao?.let { onAbrirLicao(it.id) } },
+        onTentarNovamenteClick = { viewModel.tentarNovamente() }
+    )
+}
+
+/** Só desenha: recebe o estado pronto e avisa os cliques (usada também nos Previews). */
+@Composable
+fun TelaPrincipalConteudo(
+    uiState: PrincipalUiState,
     onIniciarClick: () -> Unit,
-    carregando: Boolean = false,
-    erro: String? = null,
     onTentarNovamenteClick: () -> Unit = {}
 ) {
-    val temLicaoDisponivel = proximaLicao != null
+    val usuario = uiState.usuario
+    val catalogoLicoes = uiState.catalogoLicoes
+    val erro = uiState.erro
+    val textoBotao = uiState.textoBotao
+    val botaoAtivo = uiState.botaoAtivo
+    val licoesDominadas = uiState.licoesDominadas
 
-    // O botão muda conforme o estado: carregando, erro (tentar de novo) ou normal
-    val textoBotao = when {
-        carregando -> "Carregando lições..."
-        erro != null -> "Tentar novamente"
-        temLicaoDisponivel -> "Iniciar Lição Recomendada"
-        else -> "Todas as lições concluídas"
-    }
-    val botaoAtivo = !carregando && (erro != null || temLicaoDisponivel)
     val licoesPorId = remember(catalogoLicoes) { catalogoLicoes.associateBy { it.id } }
     val historicoRecente = usuario.historico.asReversed()
-
-    val licoesDominadas = usuario.historico.licoesDominadas()
 
     Scaffold(
         containerColor = DailyDevColors.Background,

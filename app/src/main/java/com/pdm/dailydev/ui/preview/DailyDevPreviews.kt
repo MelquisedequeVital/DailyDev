@@ -1,7 +1,6 @@
 package com.pdm.dailydev.ui.preview
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.tooling.preview.Preview
 import com.pdm.dailydev.filtro.FaixaDificuldade
 import com.pdm.dailydev.filtro.FiltroLicoes
@@ -11,11 +10,16 @@ import com.pdm.dailydev.model.Licao
 import com.pdm.dailydev.model.NivelUsuario
 import com.pdm.dailydev.model.Questao
 import com.pdm.dailydev.model.Usuario
-import com.pdm.dailydev.ui.telas.LicaoScreen
-import com.pdm.dailydev.ui.telas.TelaLicoes
-import com.pdm.dailydev.ui.telas.TelaMenu
-import com.pdm.dailydev.ui.telas.TelaPrincipal
-import com.pdm.dailydev.ui.telas.licao.LicaoViewModel
+import com.pdm.dailydev.ui.telas.LicaoScreenConteudo
+import com.pdm.dailydev.ui.telas.TelaLicoesConteudo
+import com.pdm.dailydev.ui.telas.TelaMenuConteudo
+import com.pdm.dailydev.ui.telas.TelaPrincipalConteudo
+import com.pdm.dailydev.ui.telas.licao.etapas.EtapaExplicacao
+import com.pdm.dailydev.ui.telas.licao.etapas.EtapaQuestao
+import com.pdm.dailydev.ui.telas.licao.etapas.EtapaResultado
+import com.pdm.dailydev.ui.telas.licoes.LicoesUiState
+import com.pdm.dailydev.ui.telas.menu.MenuUiState
+import com.pdm.dailydev.ui.telas.principal.PrincipalUiState
 
 private object DadosPreview {
     val assuntoKotlin = Assunto(nome = "Variáveis e Tipos")
@@ -67,10 +71,12 @@ private object DadosPreview {
 @Preview(name = "Principal - vazio", showBackground = true, showSystemUi = true)
 @Composable
 private fun TelaPrincipalVaziaPreview() {
-    TelaPrincipal(
-        usuario = DadosPreview.usuarioNovo(),
-        catalogoLicoes = DadosPreview.catalogo,
-        proximaLicao = DadosPreview.licaoVal,
+    TelaPrincipalConteudo(
+        uiState = PrincipalUiState(
+            usuario = DadosPreview.usuarioNovo(),
+            catalogoLicoes = DadosPreview.catalogo,
+            proximaLicao = DadosPreview.licaoVal
+        ),
         onIniciarClick = {}
     )
 }
@@ -78,10 +84,12 @@ private fun TelaPrincipalVaziaPreview() {
 @Preview(name = "Principal - com histórico", showBackground = true, showSystemUi = true)
 @Composable
 private fun TelaPrincipalHistoricoPreview() {
-    TelaPrincipal(
-        usuario = DadosPreview.usuarioComHistorico(),
-        catalogoLicoes = DadosPreview.catalogo,
-        proximaLicao = null,
+    TelaPrincipalConteudo(
+        uiState = PrincipalUiState(
+            usuario = DadosPreview.usuarioComHistorico(),
+            catalogoLicoes = DadosPreview.catalogo,
+            proximaLicao = null
+        ),
         onIniciarClick = {}
     )
 }
@@ -89,10 +97,12 @@ private fun TelaPrincipalHistoricoPreview() {
 @Preview(name = "Lições por assunto", showBackground = true, showSystemUi = true)
 @Composable
 private fun TelaLicoesPreview() {
-    TelaLicoes(
-        catalogoLicoes = DadosPreview.catalogo,
-        historico = emptyList(),
-        filtro = FiltroLicoes(),
+    TelaLicoesConteudo(
+        uiState = LicoesUiState(
+            catalogoLicoes = DadosPreview.catalogo,
+            historico = emptyList(),
+            filtro = FiltroLicoes()
+        ),
         onFiltroChange = {},
         onLicaoClick = {}
     )
@@ -102,10 +112,12 @@ private fun TelaLicoesPreview() {
 @Composable
 private fun TelaLicoesFiltradaPreview() {
     val usuario = DadosPreview.usuarioComHistorico()
-    TelaLicoes(
-        catalogoLicoes = DadosPreview.catalogo,
-        historico = usuario.historico,
-        filtro = FiltroLicoes(faixa = FaixaDificuldade.FACIL, status = StatusLicao.DOMINADA),
+    TelaLicoesConteudo(
+        uiState = LicoesUiState(
+            catalogoLicoes = DadosPreview.catalogo,
+            historico = usuario.historico,
+            filtro = FiltroLicoes(faixa = FaixaDificuldade.FACIL, status = StatusLicao.DOMINADA)
+        ),
         onFiltroChange = {},
         onLicaoClick = {}
     )
@@ -114,19 +126,20 @@ private fun TelaLicoesFiltradaPreview() {
 @Preview(name = "Menu / perfil", showBackground = true, showSystemUi = true)
 @Composable
 private fun TelaMenuPreview() {
-    TelaMenu(
-        usuario = DadosPreview.usuarioComHistorico(),
+    TelaMenuConteudo(
+        uiState = MenuUiState(usuario = DadosPreview.usuarioComHistorico()),
         onGithubClick = {}
     )
 }
 
+// Os estados da lição vêm das próprias etapas, sem precisar de ViewModel
 @Preview(name = "Lição - explicação", showBackground = true, showSystemUi = true)
 @Composable
 private fun LicaoExplicacaoPreview() {
     val licao = DadosPreview.licaoVal
-    LicaoScreen(
+    LicaoScreenConteudo(
         licao = licao,
-        viewModel = remember { LicaoViewModel(licao) }
+        uiState = EtapaExplicacao().toUiState(licao, respostas = emptyMap())
     )
 }
 
@@ -134,14 +147,9 @@ private fun LicaoExplicacaoPreview() {
 @Composable
 private fun LicaoQuestaoPreview() {
     val licao = DadosPreview.licaoVal
-    LicaoScreen(
+    LicaoScreenConteudo(
         licao = licao,
-        viewModel = remember {
-            LicaoViewModel(licao).apply {
-                avancar {}
-                selecionarAlternativa(1)
-            }
-        }
+        uiState = EtapaQuestao(indice = 0).toUiState(licao, respostas = mapOf(0 to 1))
     )
 }
 
@@ -149,14 +157,8 @@ private fun LicaoQuestaoPreview() {
 @Composable
 private fun LicaoResultadoPreview() {
     val licao = DadosPreview.licaoGit
-    LicaoScreen(
+    LicaoScreenConteudo(
         licao = licao,
-        viewModel = remember {
-            LicaoViewModel(licao).apply {
-                avancar {}
-                selecionarAlternativa(1)
-                avancar {}
-            }
-        }
+        uiState = EtapaResultado().toUiState(licao, respostas = mapOf(0 to 1))
     )
 }

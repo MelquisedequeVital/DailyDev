@@ -28,25 +28,42 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.pdm.dailydev.filtro.FaixaDificuldade
 import com.pdm.dailydev.filtro.FiltroLicoes
 import com.pdm.dailydev.filtro.OrdemLicoes
 import com.pdm.dailydev.filtro.StatusLicao
-import com.pdm.dailydev.filtro.aplicarFiltro
 import com.pdm.dailydev.model.Licao
-import com.pdm.dailydev.model.Tentativa
+import com.pdm.dailydev.ui.telas.licoes.LicoesUiState
+import com.pdm.dailydev.ui.telas.licoes.LicoesViewModel
 import com.pdm.dailydev.ui.theme.DailyDevColors
+import java.util.UUID
 
+/** Versão usada no app: pega o LicoesViewModel e repassa o estado para a tela. */
 @Composable
 fun TelaLicoes(
-    catalogoLicoes: List<Licao>,
-    historico: List<Tentativa>,
-    filtro: FiltroLicoes,
+    onAbrirLicao: (UUID) -> Unit,
+    viewModel: LicoesViewModel = viewModel(factory = LicoesViewModel.Factory)
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    TelaLicoesConteudo(
+        uiState = uiState,
+        onFiltroChange = { viewModel.atualizarFiltro(it) },
+        onLicaoClick = { licao -> onAbrirLicao(licao.id) }
+    )
+}
+
+/** Só desenha: recebe o estado pronto e avisa os cliques (usada também nos Previews). */
+@Composable
+fun TelaLicoesConteudo(
+    uiState: LicoesUiState,
     onFiltroChange: (FiltroLicoes) -> Unit,
     onLicaoClick: (Licao) -> Unit
 ) {
-    // Aplica o filtro e agrupa o resultado pelo assunto: Map<Assunto, List<Licao>>
-    val licoesPorAssunto = aplicarFiltro(catalogoLicoes, historico, filtro).groupBy { it.assunto }
+    val filtro = uiState.filtro
+    val licoesPorAssunto = uiState.licoesPorAssunto
 
     Column(
         modifier = Modifier
@@ -70,7 +87,7 @@ fun TelaLicoes(
             )
             TextButton(
                 onClick = { onFiltroChange(FiltroLicoes()) },
-                enabled = filtro != FiltroLicoes()
+                enabled = uiState.temFiltroAtivo
             ) {
                 Text("Limpar filtros")
             }
