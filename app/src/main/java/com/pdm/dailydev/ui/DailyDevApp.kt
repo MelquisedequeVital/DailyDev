@@ -14,11 +14,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -42,14 +39,10 @@ private val abas = listOf(
     Aba(Rotas.MENU, "Menu", Icons.Filled.Person)
 )
 
+/** Só navegação: cada rota chama a tela, e cada tela pega o próprio ViewModel. */
 @Composable
-fun DailyDevApp(
-    appViewModel: AppViewModel = viewModel(factory = AppViewModel.Factory)
-) {
+fun DailyDevApp() {
     val navController = rememberNavController()
-
-    val catalogoLicoes by appViewModel.catalogoLicoes.collectAsState()
-    val usuario by appViewModel.usuario.collectAsState()
 
     // Rota no topo da pilha: marca a aba selecionada e esconde a barra durante a lição
     val rotaAtual = navController.currentBackStackEntryAsState().value?.destination?.route
