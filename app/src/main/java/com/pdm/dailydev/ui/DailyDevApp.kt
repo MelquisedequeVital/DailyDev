@@ -18,7 +18,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -100,31 +99,20 @@ fun DailyDevApp(
                 val licaoId = backStackEntry.arguments
                     ?.getString(Rotas.ARG_LICAO_ID)
                     ?.let(UUID::fromString)
-                val licao = catalogoLicoes.find { it.id == licaoId }
 
-                if (licao == null) {
-                    // ID não existe mais no catálogo: volta para a principal
+                if (licaoId == null) {
+                    // Rota sem ID: volta para a principal
                     LaunchedEffect(Unit) { navController.popBackStack(Rotas.PRINCIPAL, inclusive = false) }
                     return@composable
                 }
 
                 LicaoScreen(
-                    licao = licao,
-                    onVoltarClick = { navController.popBackStack() },
-                    onConcluirLicao = { respostas, irParaProxima ->
-                        // Ignora toques enquanto a tela está saindo (animação), evitando registro duplicado
-                        if (!backStackEntry.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
-                            return@LicaoScreen
-                        }
-
-                        val recomendada = appViewModel.concluirLicao(licao, respostas)
-
-                        if (irParaProxima && recomendada != null) {
-                            navController.navigate(Rotas.licao(recomendada.id)) {
-                                popUpTo(Rotas.PRINCIPAL)
-                            }
-                        } else {
-                            navController.popBackStack(Rotas.PRINCIPAL, inclusive = false)
+                    licaoId = licaoId,
+                    onVoltar = { navController.popBackStack() },
+                    onIrParaInicio = { navController.popBackStack(Rotas.PRINCIPAL, inclusive = false) },
+                    onAbrirLicao = { proximaId ->
+                        navController.navigate(Rotas.licao(proximaId)) {
+                            popUpTo(Rotas.PRINCIPAL)
                         }
                     }
                 )
