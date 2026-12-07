@@ -14,9 +14,14 @@ import com.pdm.dailydev.filtro.FiltroLicoes
 import com.pdm.dailydev.model.Licao
 import com.pdm.dailydev.model.Usuario
 import com.pdm.dailydev.recomendacao.MotorRecomendacao
+import com.pdm.dailydev.ui.telas.principal.PrincipalUiState
+import com.pdm.dailydev.ui.telas.principal.montarPrincipalUiState
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -70,6 +75,19 @@ class AppViewModel(
     // Fica aqui (e não na tela) para não se perder ao trocar de aba
     private val _filtro = MutableStateFlow(FiltroLicoes())
     val filtro: StateFlow<FiltroLicoes> = _filtro.asStateFlow()
+
+    // Estado pronto da tela Início: recalculado sempre que um dos dados de origem muda
+    val principalUiState: StateFlow<PrincipalUiState> = combine(
+        _usuario, _catalogoLicoes, _proximaLicao, _carregando, _erro
+    ) { usuario, catalogo, proxima, carregando, erro ->
+        montarPrincipalUiState(usuario, catalogo, proxima, carregando, erro)
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = montarPrincipalUiState(
+            _usuario.value, _catalogoLicoes.value, _proximaLicao.value, _carregando.value, _erro.value
+        )
+    )
 
     init {
         carregarLicoes()

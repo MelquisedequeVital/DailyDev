@@ -11,12 +11,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.pdm.dailydev.model.Usuario
 import com.pdm.dailydev.ui.theme.DailyDevColors
 
 @Composable
 fun DailyDevTopBar(
-    usuario: Usuario,
+    nomeAluno: String,
     modifier: Modifier = Modifier
 ) {
     Row(
@@ -45,7 +44,7 @@ fun DailyDevTopBar(
 
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = usuario.nome,
+                text = nomeAluno,
                 color = DailyDevColors.TextPrimary,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold
@@ -59,7 +58,7 @@ fun DailyDevTopBar(
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Text(
-                        text = usuario.nome.take(1).uppercase(),
+                        text = nomeAluno.take(1).uppercase(),
                         color = DailyDevColors.PrimaryBlue,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold

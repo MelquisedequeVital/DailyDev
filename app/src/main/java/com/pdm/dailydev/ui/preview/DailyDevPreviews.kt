@@ -16,6 +16,7 @@ import com.pdm.dailydev.ui.telas.TelaLicoes
 import com.pdm.dailydev.ui.telas.TelaMenu
 import com.pdm.dailydev.ui.telas.TelaPrincipal
 import com.pdm.dailydev.ui.telas.licao.LicaoViewModel
+import com.pdm.dailydev.ui.telas.principal.montarPrincipalUiState
 
 private object DadosPreview {
     val assuntoKotlin = Assunto(nome = "Variáveis e Tipos")
@@ -68,9 +69,13 @@ private object DadosPreview {
 @Composable
 private fun TelaPrincipalVaziaPreview() {
     TelaPrincipal(
-        usuario = DadosPreview.usuarioNovo(),
-        catalogoLicoes = DadosPreview.catalogo,
-        proximaLicao = DadosPreview.licaoVal,
+        uiState = montarPrincipalUiState(
+            usuario = DadosPreview.usuarioNovo(),
+            catalogo = DadosPreview.catalogo,
+            proximaLicao = DadosPreview.licaoVal,
+            carregando = false,
+            erro = null
+        ),
         onIniciarClick = {}
     )
 }
@@ -79,9 +84,13 @@ private fun TelaPrincipalVaziaPreview() {
 @Composable
 private fun TelaPrincipalHistoricoPreview() {
     TelaPrincipal(
-        usuario = DadosPreview.usuarioComHistorico(),
-        catalogoLicoes = DadosPreview.catalogo,
-        proximaLicao = null,
+        uiState = montarPrincipalUiState(
+            usuario = DadosPreview.usuarioComHistorico(),
+            catalogo = DadosPreview.catalogo,
+            proximaLicao = null,
+            carregando = false,
+            erro = null
+        ),
         onIniciarClick = {}
     )
 }

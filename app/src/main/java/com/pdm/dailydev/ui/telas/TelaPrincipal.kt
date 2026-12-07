@@ -7,53 +7,34 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.pdm.dailydev.model.Licao
 import com.pdm.dailydev.model.NivelUsuario
-import com.pdm.dailydev.model.licoesDominadas
-import com.pdm.dailydev.model.Usuario
 import com.pdm.dailydev.ui.components.DailyDevTopBar
 import com.pdm.dailydev.ui.components.HistoricoLicaoCard
 import com.pdm.dailydev.ui.components.NivelItemRow
+import com.pdm.dailydev.ui.telas.principal.PrincipalUiState
 import com.pdm.dailydev.ui.theme.DailyDevColors
 
 @Composable
 fun TelaPrincipal(
-    usuario: Usuario,
-    catalogoLicoes: List<Licao>,
-    proximaLicao: Licao?,
+    uiState: PrincipalUiState,
     onIniciarClick: () -> Unit,
-    carregando: Boolean = false,
-    erro: String? = null,
     onTentarNovamenteClick: () -> Unit = {}
 ) {
-    val temLicaoDisponivel = proximaLicao != null
-
-    // O botão muda conforme o estado: carregando, erro (tentar de novo) ou normal
-    val textoBotao = when {
-        carregando -> "Carregando lições..."
-        erro != null -> "Tentar novamente"
-        temLicaoDisponivel -> "Iniciar Lição Recomendada"
-        else -> "Todas as lições concluídas"
-    }
-    val botaoAtivo = !carregando && (erro != null || temLicaoDisponivel)
-    val licoesPorId = remember(catalogoLicoes) { catalogoLicoes.associateBy { it.id } }
-    val historicoRecente = usuario.historico.asReversed()
-
-    val licoesDominadas = usuario.historico.licoesDominadas()
+    val erro = uiState.erro
+    val nivel = uiState.nivel
 
     Scaffold(
         containerColor = DailyDevColors.Background,
-        topBar = { DailyDevTopBar(usuario = usuario) },
+        topBar = { DailyDevTopBar(nomeAluno = uiState.nomeAluno) },
         bottomBar = {
             Button(
-                onClick = if (erro != null) onTentarNovamenteClick else onIniciarClick,
-                enabled = botaoAtivo,
+                onClick = if (uiState.mostrarTentarNovamente) onTentarNovamenteClick else onIniciarClick,
+                enabled = uiState.botaoAtivo,
                 modifier = Modifier
                     .fillMaxWidth()
                     .navigationBarsPadding()
@@ -66,8 +47,8 @@ fun TelaPrincipal(
                 )
             ) {
                 Text(
-                    text = textoBotao,
-                    color = if (botaoAtivo) DailyDevColors.TextPrimary else DailyDevColors.TextSecondary,
+                    text = uiState.textoBotao,
+                    color = if (uiState.botaoAtivo) DailyDevColors.TextPrimary else DailyDevColors.TextSecondary,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -98,7 +79,7 @@ fun TelaPrincipal(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = "Olá, ${usuario.nome}!",
+                    text = "Olá, ${uiState.nomeAluno}!",
                     color = DailyDevColors.TextPrimary,
                     fontSize = 24.sp,
                     fontWeight = FontWeight.Bold
@@ -141,17 +122,17 @@ fun TelaPrincipal(
                         NivelItemRow(
                             nome = NivelUsuario.INICIANTE.titulo,
                             desbloqueado = true,
-                            atual = usuario.nivel == NivelUsuario.INICIANTE
+                            atual = nivel == NivelUsuario.INICIANTE
                         )
                         NivelItemRow(
                             nome = NivelUsuario.INTERMEDIARIO.titulo,
-                            desbloqueado = usuario.nivel.valor >= NivelUsuario.INTERMEDIARIO.valor,
-                            atual = usuario.nivel == NivelUsuario.INTERMEDIARIO
+                            desbloqueado = nivel.valor >= NivelUsuario.INTERMEDIARIO.valor,
+                            atual = nivel == NivelUsuario.INTERMEDIARIO
                         )
                         NivelItemRow(
                             nome = NivelUsuario.AVANCADO.titulo,
-                            desbloqueado = usuario.nivel.valor >= NivelUsuario.AVANCADO.valor,
-                            atual = usuario.nivel == NivelUsuario.AVANCADO
+                            desbloqueado = nivel.valor >= NivelUsuario.AVANCADO.valor,
+                            atual = nivel == NivelUsuario.AVANCADO
                         )
                     }
                 }
@@ -171,14 +152,14 @@ fun TelaPrincipal(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "$licoesDominadas/${catalogoLicoes.size} dominadas",
+                        text = "${uiState.licoesDominadas}/${uiState.totalLicoes} dominadas",
                         color = DailyDevColors.PrimaryBlue,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Medium
                     )
                 }
 
-                if (historicoRecente.isEmpty()) {
+                if (uiState.historicoRecente.isEmpty()) {
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         color = DailyDevColors.SurfaceCard,
@@ -193,12 +174,11 @@ fun TelaPrincipal(
                         )
                     }
                 } else {
-                    historicoRecente.forEach { tentativa ->
-                        val licaoResolvida = licoesPorId[tentativa.licaoId]
+                    uiState.historicoRecente.forEach { item ->
                         HistoricoLicaoCard(
-                            tentativa = tentativa,
-                            titulo = licaoResolvida?.titulo ?: "Lição concluída",
-                            assunto = licaoResolvida?.assunto?.nome ?: ""
+                            tentativa = item.tentativa,
+                            titulo = item.titulo,
+                            assunto = item.assunto
                         )
                     }
                 }
