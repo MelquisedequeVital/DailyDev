@@ -29,6 +29,14 @@ sealed interface LicaoUiState {
         override val podeAvancar = alternativaSelecionada != null
     }
 
+    /** O id pedido não existe no catálogo (ex.: app reaberto antes de carregar). A tela volta ao início. */
+    data object NaoEncontrada : LicaoUiState {
+        override val etapaAtual = 0
+        override val totalEtapas = 0
+        override val textoBotao = ""
+        override val podeAvancar = false
+    }
+
     data class Resultado(
         val acertos: Int,
         val totalQuestoes: Int,

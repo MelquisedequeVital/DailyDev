@@ -1,13 +1,14 @@
-package com.pdm.dailydev.model
+package com.pdm.dailydev.data.remote.dto
 
 import com.google.gson.annotations.SerializedName
 
-data class RepoSearchResponse(
+/** Resposta da busca de repositórios (GET search/repositories). */
+data class RepoSearchResponseDto(
     @SerializedName("total_count")
     val totalCount: Int,
 
     @SerializedName("incomplete_results")
     val incompleteResults: Boolean,
 
-    val items: List<GithubRepo>
+    val items: List<GithubRepoDto>
 )

@@ -1,5 +1,6 @@
 package com.pdm.dailydev.ui.telas
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -7,12 +8,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pdm.dailydev.model.Licao
 import com.pdm.dailydev.ui.components.AlternativaCard
 import com.pdm.dailydev.ui.components.ExplicacaoCard
@@ -20,31 +22,61 @@ import com.pdm.dailydev.ui.components.LicaoHeader
 import com.pdm.dailydev.ui.telas.licao.LicaoUiState
 import com.pdm.dailydev.ui.telas.licao.LicaoViewModel
 import com.pdm.dailydev.ui.telas.licao.ResultadoCard
+import com.pdm.dailydev.ui.telas.licao.SaidaLicao
 import com.pdm.dailydev.ui.theme.DailyDevColors
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
+import java.util.UUID
 
+/** Versão usada no app: pega o LicaoViewModel, repassa o estado e navega quando ele mandar. */
 @Composable
 fun LicaoScreen(
-    licao: Licao,
-    sessaoId: java.util.UUID = java.util.UUID.randomUUID(),
-    onVoltarClick: () -> Unit = {},
-    onConcluirLicao: (respostas: List<Int>, irParaProxima: Boolean) -> Unit = { _, _ -> },
-    viewModel: LicaoViewModel = koinViewModel(key = sessaoId.toString()) { parametersOf(licao) }
+    licaoId: UUID,
+    onVoltar: () -> Unit,
+    onIrParaInicio: () -> Unit,
+    onAbrirLicao: (UUID) -> Unit,
+    // Dentro do NavHost, o ViewModel fica preso à entrada da pilha: cada navegação cria um novo.
+    // O Koin cria o LicaoViewModel e passa o id da lição como parâmetro.
+    viewModel: LicaoViewModel = koinViewModel(key = licaoId.toString()) { parametersOf(licaoId) }
 ) {
-    val uiState by viewModel.uiState.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val saida by viewModel.saida.collectAsStateWithLifecycle()
 
-    val concluirEVoltar = {
-        viewModel.avancar { respostas ->
-            onConcluirLicao(respostas, false)
+    // O ViewModel decide para onde ir; a tela só executa a navegação
+    LaunchedEffect(saida) {
+        when (val destino = saida) {
+            SaidaLicao.Voltar -> onVoltar()
+            SaidaLicao.Inicio -> onIrParaInicio()
+            is SaidaLicao.AbrirLicao -> onAbrirLicao(destino.licaoId)
+            null -> Unit
         }
     }
 
-    val concluirEAvancar = {
-        viewModel.avancar { respostas ->
-            onConcluirLicao(respostas, true)
-        }
-    }
+    // ID não existe no catálogo: nada para desenhar (a saída acima já volta ao início)
+    val licao = viewModel.licao ?: return
+
+    LicaoScreenConteudo(
+        licao = licao,
+        uiState = uiState,
+        onSelecionarAlternativa = { viewModel.selecionarAlternativa(it) },
+        onAvancar = { viewModel.avancar() },
+        onConcluirEVoltar = { viewModel.concluirEVoltar() },
+        onVoltar = { viewModel.voltar() }
+    )
+}
+
+/** Só desenha: recebe o estado pronto e avisa os cliques (usada também nos Previews). */
+@Composable
+fun LicaoScreenConteudo(
+    licao: Licao,
+    uiState: LicaoUiState,
+    onSelecionarAlternativa: (Int) -> Unit = {},
+    onAvancar: () -> Unit = {},
+    onConcluirEVoltar: () -> Unit = {},
+    onVoltar: () -> Unit = {}
+) {
+    // Botão/gesto "voltar" do Android faz o mesmo que a seta do cabeçalho
+    BackHandler(onBack = onVoltar)
 
     Scaffold(
         containerColor = DailyDevColors.Background,
@@ -59,13 +91,7 @@ fun LicaoScreen(
                     titulo = licao.titulo,
                     etapaAtual = uiState.etapaAtual,
                     totalEtapas = uiState.totalEtapas,
-                    onVoltarClick = {
-                        if (uiState is LicaoUiState.Resultado) {
-                            concluirEVoltar()
-                        } else {
-                            viewModel.voltar(onVoltarClick)
-                        }
-                    }
+                    onVoltarClick = onVoltar
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
@@ -85,7 +111,7 @@ fun LicaoScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Button(
-                    onClick = concluirEAvancar,
+                    onClick = onAvancar,
                     enabled = uiState.podeAvancar,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -106,7 +132,7 @@ fun LicaoScreen(
 
                 if (uiState is LicaoUiState.Resultado) {
                     OutlinedButton(
-                        onClick = concluirEVoltar,
+                        onClick = onConcluirEVoltar,
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(52.dp),
@@ -150,7 +176,7 @@ fun LicaoScreen(
                             indice = indiceAlt,
                             texto = textoAlt,
                             selecionada = s.alternativaSelecionada == indiceAlt,
-                            onClick = { viewModel.selecionarAlternativa(indiceAlt) }
+                            onClick = { onSelecionarAlternativa(indiceAlt) }
                         )
                     }
                 }
@@ -158,8 +184,10 @@ fun LicaoScreen(
                 is LicaoUiState.Resultado -> ResultadoCard(
                     acertos = s.acertos,
                     totalQuestoes = s.totalQuestoes,
-                    onVoltarInicioClick = concluirEVoltar
+                    onVoltarInicioClick = onConcluirEVoltar
                 )
+
+                LicaoUiState.NaoEncontrada -> Unit
             }
         }
     }

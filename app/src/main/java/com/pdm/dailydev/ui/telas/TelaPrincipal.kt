@@ -7,42 +7,63 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.pdm.dailydev.model.Licao
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pdm.dailydev.model.NivelUsuario
-import com.pdm.dailydev.model.Usuario
 import com.pdm.dailydev.ui.components.DailyDevTopBar
 import com.pdm.dailydev.ui.components.HistoricoLicaoCard
 import com.pdm.dailydev.ui.components.NivelItemRow
+import com.pdm.dailydev.ui.telas.principal.PrincipalUiState
+import com.pdm.dailydev.ui.telas.principal.PrincipalViewModel
 import com.pdm.dailydev.ui.theme.DailyDevColors
+import java.util.UUID
+import org.koin.compose.viewmodel.koinViewModel
 
+/** Versão usada no app: pega o PrincipalViewModel e repassa o estado para a tela. */
 @Composable
 fun TelaPrincipal(
-    usuario: Usuario,
-    catalogoLicoes: List<Licao>,
-    proximaLicao: Licao?,
-    onIniciarClick: () -> Unit
+    onAbrirLicao: (UUID) -> Unit,
+    viewModel: PrincipalViewModel = koinViewModel()
 ) {
-    val temLicaoDisponivel = proximaLicao != null
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    TelaPrincipalConteudo(
+        uiState = uiState,
+        onIniciarClick = { uiState.proximaLicao?.let { onAbrirLicao(it.id) } },
+        onTentarNovamenteClick = { viewModel.tentarNovamente() }
+    )
+}
+
+/** Só desenha: recebe o estado pronto e avisa os cliques (usada também nos Previews). */
+@Composable
+fun TelaPrincipalConteudo(
+    uiState: PrincipalUiState,
+    onIniciarClick: () -> Unit,
+    onTentarNovamenteClick: () -> Unit = {}
+) {
+    val usuario = uiState.usuario
+    val catalogoLicoes = uiState.catalogoLicoes
+    val erro = uiState.erro
+    val textoBotao = uiState.textoBotao
+    val botaoAtivo = uiState.botaoAtivo
+    val licoesDominadas = uiState.licoesDominadas
+
     val licoesPorId = remember(catalogoLicoes) { catalogoLicoes.associateBy { it.id } }
     val historicoRecente = usuario.historico.asReversed()
-
-    val licoesDominadas = usuario.historico
-        .groupBy { it.licaoId }
-        .count { (_, tentativas) -> tentativas.maxOf { it.aproveitamento } >= 0.7 }
 
     Scaffold(
         containerColor = DailyDevColors.Background,
         topBar = { DailyDevTopBar(usuario = usuario) },
         bottomBar = {
             Button(
-                onClick = onIniciarClick,
-                enabled = temLicaoDisponivel,
+                onClick = if (erro != null) onTentarNovamenteClick else onIniciarClick,
+                enabled = botaoAtivo,
                 modifier = Modifier
                     .fillMaxWidth()
                     .navigationBarsPadding()
@@ -55,8 +76,8 @@ fun TelaPrincipal(
                 )
             ) {
                 Text(
-                    text = if (temLicaoDisponivel) "Iniciar Lição Recomendada" else "Todas as lições concluídas",
-                    color = if (temLicaoDisponivel) DailyDevColors.TextPrimary else DailyDevColors.TextSecondary,
+                    text = textoBotao,
+                    color = if (botaoAtivo) DailyDevColors.TextPrimary else DailyDevColors.TextSecondary,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -71,6 +92,15 @@ fun TelaPrincipal(
                 .padding(horizontal = 20.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
+            // Aviso de erro ao carregar as lições
+            if (erro != null) {
+                Text(
+                    text = erro,
+                    color = DailyDevColors.AccentOrange,
+                    fontSize = 14.sp
+                )
+            }
+
             // Saudação + Ofensiva
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -119,17 +149,17 @@ fun TelaPrincipal(
                         verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
                         NivelItemRow(
-                            nome = "Iniciante",
+                            nome = NivelUsuario.INICIANTE.titulo,
                             desbloqueado = true,
                             atual = usuario.nivel == NivelUsuario.INICIANTE
                         )
                         NivelItemRow(
-                            nome = "Intermediário",
+                            nome = NivelUsuario.INTERMEDIARIO.titulo,
                             desbloqueado = usuario.nivel.valor >= NivelUsuario.INTERMEDIARIO.valor,
                             atual = usuario.nivel == NivelUsuario.INTERMEDIARIO
                         )
                         NivelItemRow(
-                            nome = "Avançado",
+                            nome = NivelUsuario.AVANCADO.titulo,
                             desbloqueado = usuario.nivel.valor >= NivelUsuario.AVANCADO.valor,
                             atual = usuario.nivel == NivelUsuario.AVANCADO
                         )
