@@ -128,7 +128,7 @@ private fun TelaLicoesFiltradaPreview() {
 @Composable
 private fun TelaMenuPreview() {
     TelaMenuConteudo(
-        uiState = MenuUiState(usuario = DadosPreview.usuarioComHistorico()),
+        uiState = MenuUiState(usuario = DadosPreview.usuarioComHistorico(), catalogo = DadosPreview.catalogo),
         onGithubClick = {}
     )
 }

@@ -21,14 +21,16 @@ class MenuViewModel(
 
     val uiState: StateFlow<MenuUiState> = combine(
         sessao.usuario,
+        sessao.catalogo,
         _resultadoExclusao
-    ) { usuario, resultadoExclusao ->
-        MenuUiState(usuario, resultadoExclusao)
+    ) { usuario, catalogo, resultadoExclusao ->
+        MenuUiState(usuario, catalogo, resultadoExclusao)
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = MenuUiState(
             usuario = sessao.usuario.value,
+            catalogo = sessao.catalogo.value,
             resultadoExclusao = _resultadoExclusao.value
         )
     )

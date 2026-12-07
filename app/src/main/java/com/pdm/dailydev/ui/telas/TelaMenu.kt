@@ -9,6 +9,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -27,6 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.pdm.dailydev.model.PontuacaoConteudo
 import com.pdm.dailydev.ui.telas.menu.MenuUiState
 import com.pdm.dailydev.ui.telas.menu.MenuViewModel
 import com.pdm.dailydev.ui.telas.menu.ResultadoExclusao
@@ -167,6 +169,11 @@ fun TelaMenuConteudo(
             ResumoCard(titulo = "Dominadas", valor = "$licoesDominadas", modifier = Modifier.weight(1f))
         }
 
+        // RF05: pontuação de 0 a 100 em cada conteúdo
+        if (uiState.pontuacoes.isNotEmpty()) {
+            PontuacoesCard(pontuacoes = uiState.pontuacoes)
+        }
+
         // Itens do menu (ainda não implementados)
         Surface(
             modifier = Modifier.fillMaxWidth(),
@@ -305,6 +312,52 @@ private fun ResumoCard(titulo: String, valor: String, modifier: Modifier = Modif
                 fontWeight = FontWeight.Bold
             )
             Text(text = titulo, color = DailyDevColors.TextSecondary, fontSize = 13.sp)
+        }
+    }
+}
+
+// Uma linha por conteúdo: nome, pontuação e uma barra de 0 a 100
+@Composable
+private fun PontuacoesCard(pontuacoes: List<PontuacaoConteudo>) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = DailyDevColors.SurfaceCard,
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.5.dp, DailyDevColors.BorderDefault)
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Text(
+                text = "Pontuação por conteúdo",
+                color = DailyDevColors.TextPrimary,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold
+            )
+            pontuacoes.forEach { item ->
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(text = item.assunto.nome, color = DailyDevColors.TextPrimary, fontSize = 14.sp)
+                        Text(
+                            text = "${item.pontuacao}/100",
+                            color = DailyDevColors.PrimaryBlue,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                    LinearProgressIndicator(
+                        progress = { item.pontuacao / 100f },
+                        modifier = Modifier.fillMaxWidth().height(8.dp),
+                        color = DailyDevColors.PrimaryBlue,
+                        trackColor = DailyDevColors.BorderDefault,
+                        drawStopIndicator = {}
+                    )
+                }
+            }
         }
     }
 }
