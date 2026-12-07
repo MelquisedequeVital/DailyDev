@@ -31,6 +31,7 @@ class PrincipalViewModelTest {
         assertEquals(DadosTeste.catalogo, estado.catalogoLicoes)
         assertEquals("Iniciar Lição Recomendada", estado.textoBotao)
         assertEquals("0 dias", estado.textoSequencia) // aluno novo
+        assertEquals("Faltam 100 XP para Júnior", estado.textoXpProximo)
         assertTrue(estado.botaoAtivo)
     }
 

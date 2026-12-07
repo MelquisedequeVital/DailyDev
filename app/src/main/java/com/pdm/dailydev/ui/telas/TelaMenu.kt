@@ -155,7 +155,7 @@ fun TelaMenuConteudo(
                     fontSize = 14.sp
                 )
                 Text(
-                    text = "Nível: $nomeNivel",
+                    text = "Nível: $nomeNivel · ${uiState.xp} XP",
                     color = DailyDevColors.PrimaryBlue,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold
