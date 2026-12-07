@@ -15,7 +15,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.pdm.dailydev.model.NivelUsuario
+import com.pdm.dailydev.model.NivelDev
 import com.pdm.dailydev.ui.components.DailyDevTopBar
 import com.pdm.dailydev.ui.components.HistoricoLicaoCard
 import com.pdm.dailydev.ui.components.NivelItemRow
@@ -148,21 +148,50 @@ fun TelaPrincipalConteudo(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
-                        NivelItemRow(
-                            nome = NivelUsuario.INICIANTE.titulo,
-                            desbloqueado = true,
-                            atual = usuario.nivel == NivelUsuario.INICIANTE
+                        val progresso = uiState.progressoNivel
+
+                        // RF07: XP atual e barra até o próximo nível
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = progresso.nivel.titulo,
+                                color = DailyDevColors.TextPrimary,
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = "${progresso.xp} XP",
+                                color = DailyDevColors.PrimaryBlue,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                        LinearProgressIndicator(
+                            progress = { progresso.fracaoNoNivel },
+                            modifier = Modifier.fillMaxWidth().height(8.dp),
+                            color = DailyDevColors.PrimaryBlue,
+                            trackColor = DailyDevColors.BorderDefault,
+                            drawStopIndicator = {}
                         )
-                        NivelItemRow(
-                            nome = NivelUsuario.INTERMEDIARIO.titulo,
-                            desbloqueado = usuario.nivel.valor >= NivelUsuario.INTERMEDIARIO.valor,
-                            atual = usuario.nivel == NivelUsuario.INTERMEDIARIO
+                        Text(
+                            text = uiState.textoXpProximo,
+                            color = DailyDevColors.TextSecondary,
+                            fontSize = 13.sp
                         )
-                        NivelItemRow(
-                            nome = NivelUsuario.AVANCADO.titulo,
-                            desbloqueado = usuario.nivel.valor >= NivelUsuario.AVANCADO.valor,
-                            atual = usuario.nivel == NivelUsuario.AVANCADO
-                        )
+
+                        HorizontalDivider(color = DailyDevColors.BorderDefault)
+
+                        // Trilha: níveis já alcançados ficam liberados, o atual ganha o ✓
+                        NivelDev.values().forEach { nivel ->
+                            NivelItemRow(
+                                nome = nivel.titulo,
+                                desbloqueado = nivel.ordinal <= progresso.nivel.ordinal,
+                                atual = nivel == progresso.nivel
+                            )
+                        }
                     }
                 }
             }
