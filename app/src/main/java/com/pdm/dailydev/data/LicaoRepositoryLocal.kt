@@ -48,7 +48,8 @@ class LicaoRepositoryLocal : LicaoRepository {
                 Questao(
                     enunciado = "O que ocorre ao tentar reatribuir um valor a uma variável declarada com 'val'?",
                     alternativas = listOf("Atualiza normalmente", "Erro de compilação", "Converte para null"),
-                    indiceCorreto = 1
+                    indiceCorreto = 1,
+                    trechoCodigo = "val nome = \"Ana\"\nnome = \"Bia\""
                 )
             )
         ),
@@ -67,7 +68,8 @@ class LicaoRepositoryLocal : LicaoRepository {
                 Questao(
                     enunciado = "Qual operador retorna um valor padrão quando a expressão à esquerda é nula?",
                     alternativas = listOf("!!", "?.", "?:"),
-                    indiceCorreto = 2
+                    indiceCorreto = 2,
+                    trechoCodigo = "val apelido: String? = null\nval exibido = apelido ___ \"Dev\""
                 )
             )
         ),
@@ -86,7 +88,8 @@ class LicaoRepositoryLocal : LicaoRepository {
                 Questao(
                     enunciado = "Ao atribuir o resultado de um 'if' a uma variável, o que é obrigatório?",
                     alternativas = listOf("Ter um bloco else", "Usar var", "Usar return explícito"),
-                    indiceCorreto = 0
+                    indiceCorreto = 0,
+                    trechoCodigo = "val status = if (nota >= 7) \"Aprovado\""
                 )
             )
         ),

@@ -66,24 +66,7 @@ class LicaoRepositoryFirestore(
         val assuntoNome = doc.getString("assuntoNome") ?: "Geral"
 
         val questoesRaw = doc.get("questoes") as? List<*> ?: return null
-        val questoes = questoesRaw.mapNotNull { item ->
-            val map = item as? Map<*, *> ?: return@mapNotNull null
-            val enunciado = map["enunciado"] as? String ?: return@mapNotNull null
-            val alternativas = (map["alternativas"] as? List<*>)
-                ?.mapNotNull { it as? String }
-                ?: return@mapNotNull null
-            val indiceCorreto = (map["indiceCorreto"] as? Number)?.toInt() ?: return@mapNotNull null
-
-            if (alternativas.size < 2 || indiceCorreto !in alternativas.indices) {
-                return@mapNotNull null
-            }
-
-            Questao(
-                enunciado = enunciado,
-                alternativas = alternativas,
-                indiceCorreto = indiceCorreto
-            )
-        }
+        val questoes = questoesRaw.mapNotNull { item -> (item as? Map<*, *>)?.let(::mapaParaQuestao) }
 
         if (questoes.isEmpty()) return null
 
@@ -103,4 +86,26 @@ class LicaoRepositoryFirestore(
             null
         }
     }
+}
+
+/**
+ * Converte um item da lista "questoes" do Firestore em Questao.
+ * Devolve null se faltar campo obrigatório ou se o índice correto não existir.
+ * "trechoCodigo" é opcional: ausente ou em branco vira null.
+ */
+internal fun mapaParaQuestao(map: Map<*, *>): Questao? {
+    val enunciado = map["enunciado"] as? String ?: return null
+    val alternativas = (map["alternativas"] as? List<*>)
+        ?.mapNotNull { it as? String }
+        ?: return null
+    val indiceCorreto = (map["indiceCorreto"] as? Number)?.toInt() ?: return null
+
+    if (alternativas.size < 2 || indiceCorreto !in alternativas.indices) return null
+
+    return Questao(
+        enunciado = enunciado,
+        alternativas = alternativas,
+        indiceCorreto = indiceCorreto,
+        trechoCodigo = (map["trechoCodigo"] as? String)?.takeIf { it.isNotBlank() }
+    )
 }
